@@ -37,7 +37,8 @@ const context=vm.createContext({
     return {ok,status:ok?201:422};
   }
 });
-document.getElementById('museum-status').dataset.capture='2';
+document.getElementById('museum-status').dataset={capture:'2',roundErrors:'1'};
+elements['capture-detail']={remove(){}};
 vm.runInContext(fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0],context);
 vm.runInContext(fs.readFileSync('museum_capture/dashboard.js','utf8'),context);
 (async()=>{
@@ -65,8 +66,9 @@ vm.runInContext(fs.readFileSync('museum_capture/dashboard.js','utf8'),context);
   result=links.slice(1);
   await submit();
   assert.equal(archivePuts,0);
-  assert.match(alert.textContent,/Anthropeum may have changed/);
-  for(const [code,pattern] of [['rounds',/ten rounds/],['panels',/round details/],['mismatch',/does not match/],
+  assert.match(alert.textContent,/could not validate/);
+  for(const [code,pattern] of [[{code:'links',round:4,reason:'no-anchor'},/Round 4 opened, but no links/],
+      [{code:'links',round:7,reason:'unrecognized'},/Round 7 opened, but none/],['rounds',/ten rounds/],['panels',/round details/],['mismatch',/does not match/],
       ['no-tab',/Open your completed/],['links',/supported museum links/],['duplicates',/duplicate/]]){
     result=code;
     await submit();
@@ -74,6 +76,14 @@ vm.runInContext(fs.readFileSync('museum_capture/dashboard.js','utf8'),context);
     assert.equal(archivePuts,0);
     assert.equal(puts,2);
   }
+  // The already deployed dashboard does not understand structured failure codes.
+  delete elements['museum-status'].dataset.roundErrors;
+  document.createElement=()=>({});
+  elements['museum-status'].after=detail=>{elements.detail=detail};
+  result={code:'links',round:6,reason:'no-anchor'};
+  await submit();
+  assert.match(elements.detail.textContent,/Round 6 opened, but no links/);
+  assert.equal(archivePuts,0);
   messages.length=0;
   result=links;
   await submit();

@@ -191,7 +191,7 @@ footer a { color: inherit; }
       </div>
       <div class="add-preview" id="score-preview"></div>
     </form>
-    <p class="add-status" id="museum-status" data-capture="2" role="status">Score only. Connect the museum extension to archive links automatically.</p>
+    <p class="add-status" id="museum-status" data-capture="2" data-round-errors="1" role="status">Score only. Connect the museum extension to archive links automatically.</p>
     <p class="add-status" id="add-status" role="status"></p>
     <div id="archive-warning" role="alert" aria-atomic="true"></div>
   </section>
@@ -787,10 +787,16 @@ function archiveWarning(code) {
     rounds: 'Could not find ten rounds. Open the completed scoreboard. If it is already open, Anthropeum may have changed its layout.',
     scores: 'Could not read the round scores. Anthropeum may have changed its scoreboard.',
     panels: 'Could not open the round details. Anthropeum may have changed its layout.',
-    links: 'Could not find ten supported museum links. Anthropeum may have changed its links or added a museum.',
+    links: 'Could not find ten supported museum links.',
+    validation: 'The dashboard received a link list but could not validate ten distinct museum URLs. No file was uploaded.',
     duplicates: 'The scoreboard returned duplicate museum links. Anthropeum may have changed how results appear.'
   };
-  const message = Object.hasOwn(messages,code) ? messages[code] : messages.extension;
+  let message = typeof code === 'string' && Object.hasOwn(messages,code) ? messages[code] : messages.extension;
+  if (code?.code === 'links' && Number.isInteger(code.round) && code.round >= 1 && code.round <= 10) {
+    message = 'Round ' + code.round + (code.reason === 'no-anchor'
+      ? ' opened, but no links appeared in the panel.'
+      : ' opened, but none of its links matched a supported museum URL.');
+  }
   const retry = code === 'not-today' ? '' : ' Paste the same result again today to retry the archive only.';
   $('museum-status').textContent = '';
   $('archive-warning').textContent = 'Score saved. Archive unconfirmed. ' + message + retry;
@@ -821,7 +827,7 @@ async function uploadCollection(game) {
     failure = 'extension';
     const result = await captureLinks(game);
     if (!Array.isArray(result)) return archiveWarning(result);
-    failure = 'links';
+    failure = 'validation';
     const record = linkRecord(date, result);
     failure = 'upload';
     status.textContent = 'Uploading ten links to GitHub...';

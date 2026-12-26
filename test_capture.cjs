@@ -15,10 +15,10 @@ const rows = links.map((_,i)=>({
   click(){open=open===i?-1:i},
   get nextElementSibling(){
     if(open!==i)return null;
-    return {matches:s=>s==='.end-round-details',querySelectorAll:()=>[{href:links[i]+'?tracking=1'}]};
+    return {querySelector:()=>null,matches:s=>s==='.end-round-details',querySelectorAll:()=>[{href:links[i]+'?tracking=1'}]};
   }
 }));
-const context={Date:LocalDate,
+const context={Date:LocalDate,URL,
   chrome:{runtime:{onMessage:{addListener(){}}},action:{onClicked:{addListener(){}}}},
   location:{origin:'https://anthropeum.com'},
   document:{querySelectorAll:()=>rows,getElementById:()=>null},
@@ -51,7 +51,7 @@ vm.runInNewContext(source,context);
   assert.equal(await context.collectLinks(),'duplicates');
   assert.equal(open,-1);
   links[9]='https://example.org/art/1';
-  assert.equal(await context.collectLinks(),'links');
+  assert.deepEqual({...await context.collectLinks()},{code:'links',round:10,reason:'unrecognized'});
   rows.pop();
   assert.equal(await context.collectLinks(),'rounds');
   // Both Atlas variants use numbered tabs. Simulate delayed shared-panel updates.
@@ -66,6 +66,7 @@ vm.runInNewContext(source,context);
     click(){active=i;clicks++}
   }));
   const panel={
+    querySelector:()=>null,
     getAttribute(name){if(name==='aria-labelledby')return 'ra-tab-'+displayed},
     querySelectorAll(){return [{href:atlasLinks[displayed-1]+'?ref=mock'}]}
   };
@@ -79,8 +80,23 @@ vm.runInNewContext(source,context);
   active=displayed=6;
   assert.deepEqual(Array.from(await context.collectLinks(game)),atlasLinks);
   assert.equal(active,6);
+  let moreOpen=false, toggles=0;
+  const more={
+    isConnected:true,
+    click(){moreOpen=!moreOpen;toggles++},
+    getAttribute:()=>String(moreOpen)
+  };
+  const visibleLinks=panel.querySelectorAll;
+  panel.querySelectorAll=()=>!moreOpen?[]:visibleLinks();
+  panel.querySelector=selector=>selector.includes('reveal-more-link')?more:null;
+  assert.deepEqual(Array.from(await context.collectLinks(game)),atlasLinks);
+  assert.equal(toggles,20);
+  assert.equal(moreOpen,false);
+  assert.equal(active,6);
   atlasLinks[4]='https://example.org/unknown';
-  assert.equal(await context.collectLinks(game),'links');
+  assert.deepEqual({...await context.archiveScore(game)},{code:'links',round:5,reason:'unrecognized'});
+  panel.querySelectorAll=()=>[];
+  assert.deepEqual({...await context.archiveScore(game)},{code:'links',round:1,reason:'no-anchor'});
   assert.equal(active,6);
   tabs.pop();
   assert.equal(await context.collectLinks(game),'rounds');

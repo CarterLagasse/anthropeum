@@ -26,13 +26,25 @@ async function collectLinks(expected) {
   const selected = row => row.getAttribute('aria-selected') === 'true';
   const previous = atlas ? [tab(0), ...rows].find(selected) : rows.find(expanded);
   if (atlas && !previous) return 'panels';
+  function museumLink(href) {
+    let url;
+    try { url = new URL(href); } catch { return null; }
+    if (!['https:','http:'].includes(url.protocol) || url.username || url.password || url.port) return null;
+    const host = url.hostname.replace(/^www\./,'');
+    const path = url.pathname.replace(/\/$/,'');
+    if (host === 'metmuseum.org' && /^\/art\/collection\/search\/[1-9]\d{0,9}$/.test(path))
+      return 'https://www.metmuseum.org' + path;
+    if (host === 'clevelandart.org' && /^\/art\/[a-zA-Z0-9][\w.-]*$/.test(path))
+      return 'https://www.clevelandart.org' + path;
+    return null;
+  }
   const links = [];
   try {
     for (let i = 0; i < rows.length; i++) {
       const row = atlas ? tab(i+1) : rows[i];
       if (!row?.isConnected) return 'panels';
       if (!(atlas ? selected(row) : expanded(row))) row.click();
-      let href, panelFound=false;
+      let href, more, panelFound=false, reason='no-anchor';
       const deadline = Date.now()+2500;
       // React often commits during the next microtask. Background timers may be throttled.
       await Promise.resolve();
@@ -43,12 +55,22 @@ async function collectLinks(expected) {
           if (!selected(row) || panel?.getAttribute('aria-labelledby') !== row.id) continue;
         } else if (!expanded(row) || !panel?.matches('.end-round-details')) continue;
         panelFound=true;
-        href = [...panel.querySelectorAll('a[href]')].map(a => a.href)
-          .find(url => /^https:\/\/(?:www\.)?(?:metmuseum\.org\/art\/collection\/search\/\d+|clevelandart\.org\/art\/[\w.-]+)\/?(?:[?#].*)?$/.test(url));
+        const anchors = [...panel.querySelectorAll('a[href]')];
+        if (anchors.length) reason = 'unrecognized';
+        href = anchors.map(a => museumLink(a.href)).find(Boolean);
         if (href) break;
+        // Only the reveal control for this round, never the external museum link.
+        if (!more) {
+          const toggle = panel.querySelector('button.reveal-more-link[aria-controls="reveal-more"][aria-expanded="false"]');
+          if (toggle) {
+            more = toggle;
+            toggle.click();
+          }
+        }
       }
-      if (!href) return panelFound ? 'links' : 'panels';
-      links.push(href.split(/[?#]/)[0]);
+      if (more?.isConnected && more.getAttribute('aria-expanded') === 'true') more.click();
+      if (!href) return panelFound ? {code:'links',round:i+1,reason} : 'panels';
+      links.push(href);
     }
     return new Set(links).size === 10 ? links : 'duplicates';
   } finally {
@@ -79,7 +101,7 @@ async function archiveScore({date, score, tiles}) {
         target:{tabId:tab.id}, func:collectLinks, args:[{score, tiles}]
       });
       if (Array.isArray(result)) return result;
-      if (priority.indexOf(result) > priority.indexOf(failure)) failure = result;
+      if (priority.indexOf(result?.code || result) > priority.indexOf(failure?.code || failure)) failure = result;
     } catch { /* Tab was closed or inaccessible. */ }
   }
   return failure;
