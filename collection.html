@@ -40,22 +40,12 @@ img,svg{display:block;width:100%;height:216px;object-fit:contain;background:#e8e
 <nav><a href="index.html">← Scores</a><span>Anthropeum / Collection</span></nav>
 <header><div><h1>Daily collection</h1><p id="note" role="status">Checking for released games…</p></div>
 <div class="switch" role="tablist" aria-label="Collection view"><button role="tab" id="tab-gallery" aria-controls="items" data-view="gallery">Gallery</button><button role="tab" id="tab-catalog" aria-controls="items" data-view="catalog">Catalog</button><button role="tab" id="tab-timeline" aria-controls="items" data-view="timeline">Timeline</button></div></header>
-<details id="local" hidden>
-<summary style="cursor:pointer">Add museum links on this device</summary>
-<form id="save-links">
-<p>Paste ten Met or Cleveland collection links in round order. Only the date and links are saved in this browser. Opening a day requests Met details from the museum.</p>
-<label>Game date <input required type="date" id="game-date"></label>
-<textarea required id="links" rows="5" style="width:100%;margin:10px 0" aria-label="Ten Met collection URLs" placeholder="One museum link per line"></textarea>
-<button>Save on this device</button> <span role="status" id="message"></span>
-</form>
-</details>
-<div class="tools"><select aria-label="Game date" id="day"></select><input type="search" id="search" placeholder="Search this game by name, place or date" aria-label="Search this game"><small id="count" aria-live="polite"></small></div>
+<div class="tools"><select aria-label="Game date" id="day"></select><input type="search" id="search" placeholder="Search this game by name, place or date" aria-label="Search this game"><button hidden id="export-links">Download released links</button><small id="count" aria-live="polite"></small></div>
 <div id="items" role="tabpanel" tabindex="0"></div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const extension=location.protocol==='chrome-extension:';
-const demo=extension || location.protocol==='file:' || location.hash==='#preview';
+const demo=location.protocol==='file:' || location.hash==='#preview';
 const samples=['Cloud jar','Reed flask','Sun bowl','Ripple vase','Petal cup','Lantern urn','Rain vessel','Dune flask','Star pitcher','Tide bowl'].map((name,i)=>({
   round:i+1,name,year:[880,1230,420,1560,690,1140,1860,350,1670,950][i],
   place:['Westmere','Vale of Ferns','Lark Island','Port Amber','Nacre Bay'][i%5],
@@ -92,7 +82,15 @@ function render(){
 }
 const released=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Date.parse(d+'T00:00:00Z')+36*3600000<=Date.now();
 async function read(path){
-  const response=await fetch('collection/'+path,{cache:'no-cache'});
+  // A bot commit can update main before the Pages build picks it up.
+  if(location.hostname==='carterlagasse.github.io'){
+    try{
+      const live=await fetch('https://raw.githubusercontent.com/CarterLagasse/anthropeum/main/collection/'+path,
+        {cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if(live.ok)return await live.json();
+    }catch{ /* Use the deployed copy below. */ }
+  }
+  const response=await fetch('collection/'+path,{cache:'no-store'});
   if(!response.ok) throw Error();
   return response.json();
 }
@@ -110,7 +108,6 @@ function museumLinks(links){
   if(new Set(clean).size!==10)throw Error();
   return clean;
 }
-const cache=new Map();
 async function details(source,index){
   if(!source.startsWith(metBase)){
     return {source,round:index+1,name:'Cleveland Museum of Art',description:source.split('/').pop()};
@@ -118,30 +115,31 @@ async function details(source,index){
   const id=source.slice(metBase.length);
   const base={source,round:index+1,name:'Met object '+id};
   try{
-    if(!cache.has(id)){
-      const res=await fetch('https://collectionapi.metmuseum.org/public/collection/v1/objects/'+id,
-        {signal:AbortSignal.timeout(10000),referrerPolicy:'no-referrer'});
-      if(!res.ok)throw Error();
-      const obj=await res.json();
-      if(String(obj.objectID)!==id)throw Error();
-      cache.set(id,obj);
-    }
-    const obj=cache.get(id);
+    const res=await fetch('https://collectionapi.metmuseum.org/public/collection/v1/objects/'+id,
+      {signal:AbortSignal.timeout(10000),referrerPolicy:'no-referrer'});
+    if(!res.ok)throw Error();
+    const obj=await res.json();
+    if(String(obj.objectID)!==id)throw Error();
     const image=obj.isPublicDomain===true&&/^https:\/\/images\.metmuseum\.org\//.test(obj.primaryImageSmall)?obj.primaryImageSmall:'';
     return {...base,name:obj.title||base.name,date:obj.objectDate,year:obj.objectBeginDate,
       place:[obj.city,obj.region,obj.country].filter(Boolean).join(', ')||obj.culture,
-      description:[obj.artistDisplayName,obj.medium,obj.dimensions].filter(Boolean).join(' ? '),
+      description:[obj.artistDisplayName,obj.medium,obj.dimensions].filter(Boolean).join(' \u00b7 '),
       attribution:obj.creditLine,image};
   }catch{return {...base,unavailable:true,description:'Museum details unavailable. The original link is still available.'}}
 }
-const privateKey='anthropeum.met.links.v1';
-let personal={},generation=0;
+let generation=0;
+async function dayLinks(date){
+  if(!released(date))throw Error();
+  const data=await read(date.slice(0,4)+'/'+date+'.json');
+  if(data.date!==date)throw Error();
+  return museumLinks(data.links);
+}
 async function load(){
   const d=$('day').value,run=++generation;
   records=[];render();
   if(d==='sample'&&demo){
     fictional=true;records=samples;
-    $('note').textContent='Design preview ? All ten objects and places are fictional.';
+    $('note').textContent='Design preview \u00b7 All ten objects and places are fictional.';
     render();return;
   }
   if(d==='museum'&&demo){
@@ -153,19 +151,17 @@ async function load(){
     $('note').textContent='API preview \u00b7 One example from The Met documentation, unrelated to game selection.';
     render();return;
   }
-  if(!demo&&!released(d))return;
+  if(!released(d))return;
   fictional=false;
   $('note').textContent='Loading museum records...';
   try{
-    const data=demo?{date:d,links:personal[d]}:await read(d.slice(0,4)+'/'+d+'.json');
+    const links=await dayLinks(d);
     if(run!==generation)return;
-    if(data.date!==d)throw Error();
-    const links=museumLinks(data.links);
     const results=await Promise.all(links.map(details));
     if(run!==generation)return;
     records=results;
     const failed=records.filter(a=>a.unavailable).length;
-    $('note').textContent=(demo?'On this device':'Released game')+' \u00b7 Museum links'+
+    $('note').textContent='GitHub \u00b7 Museum links'+
       (failed?' \u00b7 '+failed+' records showing links only':'');
     render();
   }catch{if(run===generation)$('note').textContent='Could not load this game.'}
@@ -175,70 +171,33 @@ function options(dates,selected){
   dates.forEach(d=>$('day').add(new Option(d==='sample'?'Sample game':d==='museum'?'Live Met example':d,d)));
   $('day').value=selected;
 }
-async function personalDays(){
-  const saved=JSON.parse(localStorage.getItem(privateKey)||'{}')||{};
-  if(extension){
-    const store=await chrome.storage.local.get(null);
-    for(const [key,links] of Object.entries(store)){
-      if(/^day:\d{4}-\d{2}-\d{2}$/.test(key))saved[key.slice(4)]=links;
-    }
-  }
-  return saved;
-}
 async function init(){
   render();
-  if(demo){
-    if(extension||location.protocol==='file:'){
-      $('local').hidden=false;
-      try{personal=await personalDays()}catch{}
-      $('save-links').onsubmit=async e=>{
-        e.preventDefault();
-        const d=$('game-date').value;
-        try{personal=await personalDays()}catch{return}
-        if(!d||personal[d]){$('message').textContent='Choose a date without saved links.';return}
-        let links;
-        try{
-          links=museumLinks($('links').value.trim().split(/\s+/).map(v=>v.split(/[?#]/)[0]));
-        }catch{$('message').textContent='Enter ten different museum collection URLs.';return}
-        const updated={...personal,[d]:links};
-        try{
-          if(extension)await chrome.storage.local.set({['day:'+d]:links});
-          else localStorage.setItem(privateKey,JSON.stringify(updated));
-        }
-        catch{$('message').textContent='Browser storage unavailable. No links saved.';return}
-        personal=updated;
-        options([...Object.keys(personal).sort().reverse(),'sample','museum'],d);
-        $('links').value='';$('message').textContent='Saved.';$('local').open=false;
-        $('search').value='';load();
-      };
-    }
-    if(extension){
-      const key=location.hash.slice(1);
-      if(key==='incomplete'){
-        $('local').open=true;
-        $('message').textContent='Open a completed daily scoreboard with ten rounds and try again. Nothing saved.';
-      }else if(/^[a-f0-9-]{36}$/.test(key)){
-        const pending=(await chrome.storage.session.get(key))[key];
-        if(pending){
-          $('local').open=true;
-          $('links').value=museumLinks(pending).join('\n');
-          const now=new Date();
-          $('game-date').value=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-          $('message').textContent='Ten links found. Confirm the game date before saving.';
-          await chrome.storage.session.remove(key);
-        }
-      }
-    }
-    const dates=[...Object.keys(personal).sort().reverse(),'sample','museum'];
-    const selected=extension&&personal[location.hash.slice(1)]?location.hash.slice(1):dates[0];
-    options(dates,selected);await load();return;
-  }
   try{
-    const dates=(await read('dates.json')).filter(released).sort().reverse();
-    if(!dates.length)throw Error();
-    options(dates,dates[0]);
+    const dates=demo?['sample','museum']:(await read('dates.json')).filter(released).sort().reverse();
+    if(!dates.length){
+      $('note').textContent='No released games available.';
+      $('day').hidden=true;
+      return;
+    }
+    const requested=location.hash.slice(1);
+    options(dates,dates.includes(requested)?requested:dates[0]);
+    const download=$('export-links');
+    download.hidden=demo;
+    download.onclick=async()=>{
+      download.disabled=true;
+      try{
+        const data=[];
+        for(const date of dates)data.push({date,links:await dayLinks(date)});
+        const file=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+        const a=document.createElement('a');
+        a.download='museum-links.json';a.href=URL.createObjectURL(file);a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+      }catch{$('note').textContent='Download incomplete. Please try again.'}
+      finally{download.disabled=false}
+    };
     await load();
-  }catch{$('note').textContent='No released games available.';$('day').hidden=true}
+  }catch{$('note').textContent='Could not load the collection from GitHub.';$('day').hidden=true}
 }
 const tabs=[...document.querySelectorAll('[data-view]')];
 tabs.forEach((b,i)=>{

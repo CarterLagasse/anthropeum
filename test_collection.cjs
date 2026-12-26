@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const js = fs.readFileSync('collection.html', 'utf8').split('<script>')[1].split('</script>')[0];
-async function run(preview) {
+async function run(preview,hosted=false) {
   const elements = {};
   const buttons = ['gallery','catalog','timeline'].map(view => ({dataset:{view},setAttribute(){}}));
   const document = {
@@ -21,9 +21,7 @@ async function run(preview) {
     return {ok:true,json:async()=>url.endsWith('dates.json') ? ['2999-01-01','2001-01-01'] :
       {date:'2001-01-01',links}};
   };
-  const storage={};
-  const localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v};
-  vm.runInNewContext(js,{document,localStorage,AbortSignal,location:{protocol:preview?'file:':'https:'},Option:class{constructor(t,v){this.value=v}},fetch});
+  vm.runInNewContext(js,{document,AbortSignal,location:{hostname:hosted?'carterlagasse.github.io':'localhost',hash:'',protocol:preview?'file:':'https:'},Option:class{constructor(t,v){this.value=v}},fetch});
   await new Promise(resolve=>setImmediate(resolve));
   for(const button of buttons){
     button.onclick();
@@ -36,17 +34,17 @@ async function run(preview) {
     elements.search.value='cloud';
     elements.search.oninput();
     assert.equal(elements.count.textContent,'1 of 10');
-    document.getElementById('game-date').value='2001-01-01';
-    document.getElementById('links').value=links.join(' ');
-    await elements['save-links'].onsubmit({preventDefault(){}});
-    await new Promise(resolve=>setImmediate(resolve));
-    assert.deepEqual(JSON.parse(Object.values(storage)[0]),{'2001-01-01':links});
+    return;
+  } else if(hosted){
+    assert.equal(elements.day.value,'2001-01-01');
+    assert.match(requests[1],/raw\.githubusercontent\.com.*2001-01-01.json/);
+    assert(!requests.some(url=>url.includes('2999')));
   } else {
     assert.deepEqual(requests.slice(0,2),['collection/dates.json','collection/2001/2001-01-01.json']);
   }
-  assert.equal(requests.filter(r=>r.startsWith('https:')).length,10);
+  assert.equal(requests.filter(r=>r.startsWith('https://collectionapi.')).length,10);
   assert.match(elements.items.innerHTML,/&lt;b&gt;Example/);
   assert.match(elements.items.innerHTML,/Museum details unavailable/);
   assert.equal((elements.items.innerHTML.match(/View museum record/g)||[]).length,10);
 }
-Promise.all([run(true),run(false)]).then(()=>console.log('Collection UI checks passed'));
+Promise.all([run(true),run(false),run(false,true)]).then(()=>console.log('Collection UI checks passed'));

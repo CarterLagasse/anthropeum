@@ -1,75 +1,107 @@
-// Fix the browser's local date without depending on the test runner's timezone.
+﻿const fs=require('node:fs'), assert=require('node:assert/strict'), vm=require('node:vm');
 class LocalDate extends Date {
   constructor(...args){if(args.length)super(...args);else super(2001,0,1,23,59)}
 }
-const fs = require('node:fs');
-const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const elements = {};
-const document = {getElementById:id=>elements[id]??={
+const elements={},messages=[];
+const document={getElementById:id=>elements[id]??={
   clientWidth:700,value:'',style:{},dataset:{},classList:{toggle(){}},
   viewBox:{baseVal:{}},querySelector(){return this},querySelectorAll(){return []},
   addEventListener(k,f){this[k]=f}
 }};
-const messages=[];
 const window={
   addEventListener(name,fn){this[name]=fn},
-  postMessage(data){this.message({source:this,data})}
+  postMessage(data,origin,ports){this.message({source:this,data,ports})}
 };
-let ok=false,puts=0;
+const links=Array.from({length:10},(_,i)=>'https://www.metmuseum.org/art/collection/search/'+(i+1));
+links[4]='https://www.clevelandart.org/art/1900.3';
+let ok=false,puts=0,archivePuts=0,remote=null,result=null,stale=false,race=false;
+const original='Anthropeum.com · Jan 1 2001\n'+'🟩'.repeat(10)+'\n70,000 · top 20% of players today';
+const file=text=>({ok:true,json:async()=>({content:Buffer.from(text).toString('base64')})});
 const context=vm.createContext({
   Date:LocalDate,atob,TextDecoder,document,window,innerWidth:1100,addEventListener(){},TextEncoder,btoa,
-  localStorage:{getItem:()=> 'test-only'},
-  chrome:{runtime:{sendMessage:async msg=>{messages.push(msg);return 'saved'}}},
+  MessageChannel,setTimeout,clearTimeout,localStorage:{getItem:()=> 'test-only'},
+  chrome:{runtime:{sendMessage:async msg=>{messages.push(msg);return result}}},
   fetch:async(url,opts)=>{
-    if(opts.method!=='PUT')return {status:404};
+    if(url.includes('/contents/collection/')){
+      assert(url.includes('/collection/2001/2001-01-01.json'));
+      if(opts.method!=='PUT')return remote?file(JSON.stringify(remote)):{status:404};
+      archivePuts++;
+      const body=JSON.parse(opts.body);
+      assert.equal(body.sha,undefined);
+      assert.equal(remote,null);
+      remote=JSON.parse(atob(body.content));
+      return race?{status:409}:{ok:true};
+    }
+    if(opts.method!=='PUT')return stale&&url.includes('/contents/data/')?file(original):{status:404};
     puts++;
     return {ok,status:ok?201:422};
   }
 });
+document.getElementById('museum-status').dataset.capture='2';
 vm.runInContext(fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0],context);
 vm.runInContext(fs.readFileSync('museum_capture/dashboard.js','utf8'),context);
 (async()=>{
-  elements['score-input'].value='Anthropeum.com · Jan 1 2001\n'+'🟩'.repeat(10)+'\n70,000 · top 20% of players today';
-  const original=elements['score-input'].value;
-  const submit=()=>elements['score-form'].submit({preventDefault(){}});
+  const input=elements['score-input'];
+  async function submit(text=original){
+    input.value=text;
+    input.input();
+    await elements['score-form'].submit({preventDefault(){}});
+    for(let i=0;i<100&&vm.runInContext('capturing',context);i++)
+      await new Promise(resolve=>setTimeout(resolve,2));
+    assert(!vm.runInContext('capturing',context));
+  }
   await submit();
   assert.equal(puts,1);
   assert.equal(messages.length,0);
   ok=true;
   await submit();
-  await new Promise(resolve=>setImmediate(resolve));
   assert.equal(puts,2);
   assert.deepEqual({...messages[0]},{type:'archive-score',date:'2001-01-01',score:70000,tiles:'GGGGGGGGGG'});
-  assert.equal(messages.length,1);
-  assert.match(elements['museum-status'].textContent,/Ten museum links/);
-  const input=elements['score-input'];
+  const alert=elements['archive-warning'];
+  assert.match(alert.textContent,/unconfirmed/);
   input.value=original;
   input.input();
   assert.equal(elements['score-save'].textContent,'Retry archive only');
+  result=links.slice(1);
   await submit();
-  assert.equal(messages.length,2);
+  assert.equal(archivePuts,0);
+  assert.match(alert.textContent,/Anthropeum may have changed/);
+  for(const [code,pattern] of [['rounds',/ten rounds/],['panels',/round details/],['mismatch',/does not match/],
+      ['no-tab',/Open your completed/],['links',/supported museum links/],['duplicates',/duplicate/]]){
+    result=code;
+    await submit();
+    assert.match(alert.textContent,pattern);
+    assert.equal(archivePuts,0);
+    assert.equal(puts,2);
+  }
+  messages.length=0;
+  result=links;
+  await submit();
   assert.equal(puts,2);
-  input.value=original.replace('70,000','70,001');
+  assert.equal(archivePuts,1);
+  assert.deepEqual(remote,{date:'2001-01-01',links});
+  assert.match(elements['museum-status'].textContent,/archived on GitHub/);
+  assert.equal(alert.textContent,'');
   await submit();
-  assert.equal(messages.length,2);
+  assert.equal(messages.length,1);
+  assert.equal(archivePuts,1);
+  assert.match(elements['museum-status'].textContent,/Already archived/);
+  await submit(original.replace('70,000','70,001'));
+  assert.equal(messages.length,1);
   assert.equal(puts,2);
   const past=original.replace('Jan 1 2001','Dec 31 2000');
-  input.value=past;
-  input.input();
-  assert.equal(elements['score-save'].textContent,'Add score');
-  await submit();
-  input.value=past;
-  await submit();
-  assert.equal(messages.length,2);
+  await submit(past);
+  await submit(past);
+  assert.equal(messages.length,1);
   assert.equal(puts,3);
   vm.runInContext("savedScores.delete('2001-01-01')",context);
-  context.fetch=async(url,opts)=>{
-    assert.notEqual(opts.method,'PUT');
-    return url.includes('/contents/data/') ? {ok:true,json:async()=>({content:Buffer.from(original).toString('base64')})} : {status:404};
-  };
-  input.value=original;
+  stale=true;
+  remote=null;
+  race=true;
   await submit();
-  assert.equal(messages.length,3);
-  console.log('Combined submission checks passed');
+  assert.equal(puts,3);
+  assert.equal(archivePuts,2);
+  assert.match(elements['museum-status'].textContent,/archived on GitHub/);
+  assert.equal(alert.textContent,'');
+  console.log('Direct GitHub archive and score checks passed');
 })();

@@ -104,6 +104,7 @@ button:focus-visible, select:focus-visible, [tabindex]:focus-visible, input:focu
 .add-note { font-size: 13px; color: var(--muted); }
 .add-status { margin: 8px 0 0; font-size: 14px; }
 .add-status:empty { display: none; }
+#archive-warning:not(:empty) { margin-top: 12px; border: 1px solid var(--bad); border-left-width: 4px; border-radius: 6px; padding: 12px; color: var(--bad); font-weight: 600; }
 .add-status.bad { color: var(--bad); }
 .add-status.good { color: var(--good); }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -190,8 +191,9 @@ footer a { color: inherit; }
       </div>
       <div class="add-preview" id="score-preview"></div>
     </form>
-    <p class="add-status" id="museum-status" role="status">Score only. Connect the museum extension to archive links automatically.</p>
+    <p class="add-status" id="museum-status" data-capture="2" role="status">Score only. Connect the museum extension to archive links automatically.</p>
     <p class="add-status" id="add-status" role="status"></p>
+    <div id="archive-warning" role="alert" aria-atomic="true"></div>
   </section>
 
   <section class="card">
@@ -746,11 +748,105 @@ function submission(text) {
   return {...game, retry:true};
 }
 
+function linkRecord(date, links) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || new Date(date).toISOString().slice(0,10) !== date ||
+      !Array.isArray(links) || links.length !== 10) throw Error('invalid');
+  const normalized = links.map(link => {
+    if (typeof link !== 'string' || !/^https:\/\/(?:www\.)?(?:metmuseum\.org\/art\/collection\/search\/[1-9]\d{0,9}|clevelandart\.org\/art\/[a-zA-Z0-9][\w.-]*)\/?$/.test(link))
+      throw Error('invalid');
+    return link.replace(/^https:\/\/(?!www\.)/, 'https://www.').replace(/\/$/, '');
+  });
+  if (new Set(normalized).size !== 10) throw Error('invalid');
+  return {date, links:normalized};
+}
+
+function captureLinks({date, score, tiles}) {
+  return new Promise(resolve => {
+    const {port1, port2} = new MessageChannel();
+    const finish = links => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(links);
+    };
+    const timer = setTimeout(() => finish('timeout'), 45000);
+    port1.onmessage = event => finish(event.data);
+    window.postMessage({type:'anthropeum-capture', date, score, tiles}, '*', [port2]);
+  });
+}
+
+function archiveWarning(code) {
+  const messages = {
+    'no-tab': 'Open your completed Anthropeum scoreboard in this browser.',
+    mismatch: 'The open scoreboard does not match the pasted score. Check the game and date.',
+    access: 'The extension could not access Anthropeum. Check its site permissions and refresh the game.',
+    extension: 'The capture extension did not respond. Reload it and refresh this dashboard.',
+    timeout: 'Capture timed out. Check that the scoreboard has finished loading.',
+    'not-today': 'Automatic capture only works on the local game date.',
+    github: 'GitHub could not confirm the link file. Check your connection and token permissions.',
+    upload: 'The links were collected, but GitHub did not confirm the upload.',
+    rounds: 'Could not find ten rounds. Open the completed scoreboard. If it is already open, Anthropeum may have changed its layout.',
+    scores: 'Could not read the round scores. Anthropeum may have changed its scoreboard.',
+    panels: 'Could not open the round details. Anthropeum may have changed its layout.',
+    links: 'Could not find ten supported museum links. Anthropeum may have changed its links or added a museum.',
+    duplicates: 'The scoreboard returned duplicate museum links. Anthropeum may have changed how results appear.'
+  };
+  const message = Object.hasOwn(messages,code) ? messages[code] : messages.extension;
+  const retry = code === 'not-today' ? '' : ' Paste the same result again today to retry the archive only.';
+  $('museum-status').textContent = '';
+  $('archive-warning').textContent = 'Score saved. Archive unconfirmed. ' + message + retry;
+}
+
+async function uploadCollection(game) {
+  const date = game.date;
+  const path = '/contents/collection/' + date.slice(0, 4) + '/' + date + '.json';
+  const status = $('museum-status');
+  $('archive-warning').textContent = '';
+  let failure = 'github';
+  async function exists() {
+    const response = await github(path + '?ref=main');
+    if (response.status === 404) return false;
+    if (!response.ok) throw Error();
+    const prior = JSON.parse(atob((await response.json()).content));
+    if (prior.date !== date) throw Error();
+    linkRecord(date, prior.links);
+    return true;
+  }
+  try {
+    status.textContent = 'Checking GitHub for museum links...';
+    if (await exists()) {
+      status.textContent = 'Already archived on GitHub. Nothing changed.';
+      return;
+    }
+    status.textContent = 'Reading the completed scoreboard...';
+    failure = 'extension';
+    const result = await captureLinks(game);
+    if (!Array.isArray(result)) return archiveWarning(result);
+    failure = 'links';
+    const record = linkRecord(date, result);
+    failure = 'upload';
+    status.textContent = 'Uploading ten links to GitHub...';
+    // A missing SHA protects existing files even during simultaneous uploads.
+    const body = JSON.stringify({branch:'main', message:'Archive museum links for '+date,
+      content:btoa(JSON.stringify(record,null,2)+'\n')});
+    for (let attempt=0; attempt<3; attempt++) {
+      const response = await github(path, {method:'PUT', headers:{'Content-Type':'application/json'}, body});
+      if (response.ok || await exists()) {
+        status.textContent = 'Ten museum links archived on GitHub for '+date+'.';
+        return;
+      }
+      if (response.status !== 409 && response.status < 500) break;
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500*(attempt+1)));
+    }
+  } catch { /* A failed link upload must never resubmit the score. */ }
+  archiveWarning(failure);
+}
+
+let capturing = false;
 function finishScore(game) {
   savedScores.set(game.date, game);
   if (canArchive(game.date)) {
-    const {date, score, tiles} = game;
-    window.postMessage({type:'anthropeum-score-saved', date, score, tiles}, '*');
+    capturing = true;
+    uploadCollection(game).finally(() => { capturing = false; updatePreview(); });
   }
   $('score-input').value = '';
   updatePreview();
@@ -774,7 +870,7 @@ function updatePreview() {
   const game = text.trim() ? submission(text) : null;
   $('score-save').textContent = game?.retry ? 'Retry archive only' :
     ($('museum-status').dataset.connected === 'true' && (!game?.date || isToday(game.date))) ? 'Add score + archive' : 'Add score';
-  $('score-save').disabled = !game || !!game.error || (!game.retry && !githubToken);
+  $('score-save').disabled = capturing || !game || !!game.error || !githubToken;
   if (!game) { $('score-preview').textContent = ''; return; }
   $('score-preview').innerHTML = game.error ? '<span class="down">' + esc(game.error) + '</span>'
     : esc(longLabel(game.date)) + ' · ' + tileRow(game.tiles) + ' · ' + fmt(game.score) + ' · top ' + game.pct + '%';
@@ -813,8 +909,8 @@ $('score-input').addEventListener('input', () => { setAddStatus(''); updatePrevi
 $('score-form').addEventListener('submit', async e => {
   e.preventDefault();
   const game = submission($('score-input').value);
+  if (capturing || game.error || !githubToken) return updatePreview();
   if (game.retry) return finishScore(game);
-  if (game.error || !githubToken) return updatePreview();
   $('score-save').disabled = true;
   setAddStatus('Saving...');
   try {

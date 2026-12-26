@@ -1,16 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Anthropeum museum links",
-  "version": "1.1.0",
-  "description": "Collect museum links from your completed scoreboard and open a local archive.",
+  "version": "2.1.0",
+  "description": "Read ten museum links from your completed Anthropeum scoreboard when you submit a score.",
   "permissions": [
-    "activeTab",
-    "scripting",
-    "storage"
+    "scripting"
   ],
-  "action": {
-    "default_title": "Save completed museum links or open archive"
-  },
   "background": {
     "service_worker": "background.js"
   },

@@ -1,5 +1,8 @@
 name: Released collection
 on:
+  push:
+    branches: [main]
+    paths: ['collection/*/*.json']
   schedule:
     - cron: '17 12,18 * * *'
   workflow_dispatch:
@@ -15,19 +18,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
       - run: python -B -m unittest test_archive
-      - name: Validate released export
-        env:
-          ARCHIVE_FEED: ${{ secrets.ARCHIVE_FEED }}
-        run: python archive_daily.py
+      - name: Validate and index GitHub museum links
+        run: python archive_daily.py --index-only
       - name: Publish only complete days
         run: |
           test -f collection/dates.json || exit 0
-          git add collection/
+          git add collection/dates.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

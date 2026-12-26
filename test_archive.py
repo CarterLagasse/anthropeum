@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock
 
-from archive_daily import collect, fetch, latest, validate
+from archive_daily import collect, fetch, latest, validate, rebuild_index, write_json
 
 
 DAY = date(2024, 2, 29)
@@ -40,6 +40,18 @@ class Archive(unittest.TestCase):
         self.assertEqual(json.loads((self.root / "dates.json").read_text()),
                          ["2024-03-01", "2024-02-29"])
         self.assertEqual(json.loads((self.root / "2024/2024-02-29.json").read_text()), example(DAY))
+
+    def test_index_from_browser_backups(self):
+        path = self.root / "2024/2024-02-29.json"
+        write_json(path, example(DAY))
+        def index(now):
+            rebuild_index(now, self.root)
+            return json.loads((self.root / "dates.json").read_text())
+        self.assertEqual(index(NOW - timedelta(seconds=1)), [])
+        self.assertEqual(index(NOW), ["2024-02-29"])
+        write_json(path, {"date": DAY.isoformat(), "links": []})
+        with self.assertRaises(ValueError):
+            index(NOW)
 
     def test_partial(self):
         data = example(DAY)

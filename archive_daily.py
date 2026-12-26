@@ -6,7 +6,7 @@ import sys
 import tempfile
 import time
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -93,17 +93,30 @@ def collect(day, now, load, root=ROOT, sleep=time.sleep):
                     raise
                 sleep(5 * 2**attempt)
         write_json(path, record)
-    days = sorted((p.stem for p in root.glob("????/????-??-??.json")
-                   if p.stem <= latest(now).isoformat()), reverse=True)
-    write_json(root / "dates.json", days)
+    rebuild_index(now, root)
+
+
+def rebuild_index(now, root=ROOT):
+    if not root.exists():
+        return
+    days = []
+    for path in root.glob("????/????-??-??.json"):
+        day = date.fromisoformat(path.stem)
+        require(path.parent.name == str(day.year))
+        require(path.stat().st_size <= LIMIT)
+        validate(json.loads(path.read_text(encoding="utf8")), day)
+        if day <= latest(now):
+            days.append(path.stem)
+    write_json(root / "dates.json", sorted(days, reverse=True))
 
 
 def main():
     feed = os.getenv("ARCHIVE_FEED")
-    if not feed:
-        print("Archive inactive. No authorized export configured.")
-        return
     now = datetime.now(timezone.utc)
+    if not feed or "--index-only" in sys.argv:
+        rebuild_index(now)
+        print("Checked the released collection index.")
+        return
     day = latest(now)
     collect(day, now, lambda d: fetch(feed, d))
     print(f"Archive verified for {day}. 10 rounds.")

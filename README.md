@@ -6,101 +6,72 @@ My daily [Anthropeum](https://anthropeum.com) scores.
 
 Add new scores through the website, or push a day's result to the repo root as `M_D`.
 
-## Personal museum link archive
+## Museum links
 
-### Save a score and collect museum links together
+[Browse the collection](https://carterlagasse.github.io/anthropeum/collection.html)
+from any device. Viewing released days requires no extension or account.
+GitHub stores the score and a separate collection/YYYY/YYYY-MM-DD.json
+record containing only the date and ten museum URLs in round order.
+These files are public immediately. The site lists each game after its
+day ends worldwide. Download released links exports the published list.
 
-1. Run python build_capture.py to package the extension. In chrome://extensions
-   or edge://extensions enable Developer mode, then Load unpacked and select
-   local-museum-extension. Reload an existing installation after rebuilding.
-   For a local dashboard also enable Allow access to file URLs in Details.
-2. Refresh the dashboard in the same browser profile. Leave the completed
-   daily scoreboard open on https://anthropeum.com/ in another tab.
-3. Paste the share message and click **Add score + archive**. If you see
-   **Add score** alone, only the normal GitHub score upload is connected.
-   Even the local dashboard writes real scores to GitHub when submitted.
-4. For today only (browser local time), after GitHub accepts the score, the extension finds a completed scoreboard
-   matching the total and ten tile colors, expands the rounds and stores ten
-   distinct museum URLs under the pasted date. It opens the private collection
-   and loads museum details. Existing dates stay intact. The scoreboard does
-   not independently confirm the pasted date, so use the matching share text.
+### Setup for submitting scores
 
-If capture fails, paste the same result again today and choose **Retry archive
-only**. The date, total, tile sequence and percentile must match. Existing
-links are left alone. Past and future scores never trigger automatic capture.
-Older duplicate scores stay blocked. You can still enter past links manually.
+1. Run python build_capture.py. In chrome://extensions or edge://extensions
+   enable Developer mode and load the local-museum-extension folder.
+   For an existing installation, reload it after rebuilding. If an older
+   installation holds links that were never uploaded, preserve those before
+   switching versions. The capture-only extension cannot access old storage.
+2. Refresh the updated score dashboard in the same browser profile.
+   For local testing, enable Allow access to file URLs in extension details.
+   The local score form also writes real scores to GitHub.
+3. Connect the dashboard with a repository token with Contents read and write.
+   Only the dashboard uses this token. The extension has no storage permission.
 
-The dashboard bridge runs only on the project dashboard URLs listed in the
-manifest. It sends the date, score and tile colors, never the GitHub token.
-Host permission for Anthropeum lets the extension inspect the other tab.
-The extension makes no direct game data requests. Opening normal panels may
-load resources. If a scoreboard changes or cannot be matched, the score remains
-saved. To retry links only, click the extension on the completed scoreboard
-and verify the date. From another site the toolbar button opens the archive.
-Removing the extension deletes its storage. This archive is separate from the
-local HTML file and GitHub Pages. GitHub Actions cannot read browser tabs.
+### After playing
 
-### Local paste option
+Leave the completed daily scoreboard open. Paste the share text into the
+dashboard and click **Add score + archive**. If you see **Add score** alone,
+the extension is not connected or the date is outside today in local time.
 
-Open collection.html as a local file. Use **Add museum links on this device**
-to enter a date and ten distinct Met or Cleveland object URLs in round order, one per line.
-The local preview accepts today's links. Dates and links stay in localStorage
-for that browser and file location. Clearing site data or moving the file can
-lose access. No local entries are sent to GitHub. Gallery, Catalog and Timeline
-share a search field. The sample game is fictional.
+After a successful score submission the dashboard checks GitHub for that date.
+If the link file is absent, the extension matches the total and ten tile colors,
+opens the completed round panels, reads the museum links and returns them to
+the dashboard. The original expanded row is restored. The extension makes no
+requests to game data directories. The dashboard checks the URLs and uploads
+a complete record to GitHub. Wait for the museum upload confirmation.
 
-For Met links, the browser requests each selected object's metadata directly from
-[The Met Collection API](https://metmuseum.github.io/). Cleveland records link directly to the original museum page. The Met receives
-object IDs. Public-domain thumbnails load from the museum when available.
-The page keeps details in memory and shows a link if the API fails. No images,
-titles or descriptions go into the archive. The museum may omit location or
-date fields. The timeline uses the beginning of each dated range.
+Scores and links are separate writes. If capture or upload fails, keep the
+scoreboard open and paste the same share text again today. **Retry archive only**
+will leave your score unchanged. Existing files are never overwritten.
+A red dashboard alert distinguishes a missing or mismatched scoreboard,
+unreadable round details, missing or duplicate links, extension errors and
+GitHub failures. A layout warning means capture failed and the site may
+have changed. These checks run during capture, not as a background monitor.
+The warning contains no artifact details. No link cache or offline upload queue is kept. Past scores do not trigger capture.
+The game does not expose a separate date in each round, so use the matching
+daily result. GitHub Actions cannot access your browser tabs.
 
-### Optional public archive
+### Publication
 
-GitHub Pages shows only released days in the repo. Anything committed to a
-public repo is public, including the links. Local entries stay separate.
-The Met API cannot identify which objects appeared in a daily game.
-The score share text has no object IDs. Anthropeum's
-[robots file](https://anthropeum.com/robots.txt) excludes its game data paths.
-The scheduled job makes no requests there.
+The Released collection workflow validates dated files and rebuilds
+collection/dates.json on uploads, manual dispatch and daily at 12:17 and
+18:17 UTC. Dates are released from 12:00 UTC the following day (UTC-12).
+The public viewer checks the cutoff again. It reads main directly and falls
+back to the GitHub Pages copy. The gallery, catalog and timeline fetch
+metadata and available public-domain thumbnails from
+[The Met Collection API](https://metmuseum.github.io/). Cleveland works
+link directly to their museum pages. If museum data is unavailable, the
+original link remains visible. No artwork or descriptions are archived.
 
-The optional Released collection workflow is inactive without ARCHIVE_FEED,
-an Actions secret for an authorized HTTPS source of dated link lists.
-It requests /YYYY-MM-DD.json (64 KiB maximum, no redirects). Only two keys
-are accepted. The date must be YYYY-MM-DD and links must be an ordered array
-of ten unique Met collection URLs or Cleveland /art/ACCESSION URLs.
-See example() in test_archive.py for a generated fixture. The importer checks
-the link format and uniqueness. Museum availability is checked at viewing time.
-No daily link feed or exact game reset time has been verified.
-
-### Scheduling and safeguards
-
-The provisional schedule is 12:17 UTC and 18:17 UTC (second attempt).
-Only the previous calendar day in UTC-12 can be imported by the workflow.
-At 12:00 UTC yesterday has ended in every civil time zone. This conservative
-cutoff may delay publication beyond the game reset. The browser checks it too.
-The workflow has no current-day override. No unreleased files belong in this repo.
-
-Run Actions > Released collection > Run workflow on main for a manual retry.
-Each run tries up to three reads with backoff, verifies all ten rounds, then
-writes collection/YYYY/YYYY-MM-DD.json and collection/dates.json. Existing days
-are checked without fetching again. Invalid or incomplete data stops publication.
-The job retries push conflicts with the score workflow. It does not backfill
-missed days. Verify Pages deployment settings before enabling live publication.
-The workflow commits files to main and has no separate Pages deployment step.
-
-### Local tests
-
-Run these commands from the repo root. No network or credentials are needed.
+### Tests and local preview
 
     python -B -m unittest test_archive
-    node test_collection.cjs
     node test_capture.cjs
     node test_submission.cjs
+    node test_collection.cjs
 
-The Python tests cover release boundaries, retries, preservation, malformed data
-and blocked game hosts. The Node checks use a simulated DOM and feed for tab
-switching, filtering, escaping and exclusion of future dates. To inspect the
-hosted layout locally run python -m http.server 8000 --bind 127.0.0.1 and visit
-http://127.0.0.1:8000/collection.html#preview.
+The tests use simulated browser and network responses. Open collection.html
+as a local file for fictional preview data. To check published files locally,
+run python -m http.server 8000 --bind 127.0.0.1 and open
+http://127.0.0.1:8000/collection.html.
