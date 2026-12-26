@@ -116,7 +116,7 @@ button:focus-visible, select:focus-visible, [tabindex]:focus-visible, input:focu
 .strip .t { flex: 1 1 0; max-width: 28px; aspect-ratio: 1; }
 .t { border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; }
 .t.B { background: var(--tile-b); } .t.G { background: var(--tile-g); } .t.Y { background: var(--tile-y); } .t.R { background: var(--tile-r); }
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .kpi .value { font-size: 28px; font-weight: 650; line-height: 1.2; margin-top: 2px; }
 .kpi .sub { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
 .up { color: var(--good); font-weight: 600; } .down { color: var(--bad); font-weight: 600; }
@@ -208,14 +208,14 @@ footer a { color: inherit; }
     </div>
     <div class="card">
       <h2>How hard was the day?</h2>
-      <p class="note">Above the line is harder than average, below is easier.</p>
+      <p class="note">The line uses all games. Above suggests a harder day, below an easier one.</p>
       <div class="chart" id="c-field" tabindex="0" role="img" aria-label="Score against percentile for each game. Every value is in the game log table."></div>
     </div>
   </section>
 
   <section class="card">
     <h2>Every scorecard</h2>
-    <p class="note">One column per day</p>
+    <p class="note">One column per game</p>
     <div class="legend" id="tile-legend"></div>
     <div class="scroll-x"><div class="chart" id="c-wall" style="min-width:680px"></div></div>
   </section>
@@ -280,6 +280,8 @@ const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
 const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const toTime = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
 const label = d => MONTHS[+d.slice(5, 7) - 1] + ' ' + +d.slice(8, 10);
+const multipleYears = GAMES[0].date.slice(0, 4) !== GAMES[GAMES.length - 1].date.slice(0, 4);
+const displayDate = d => label(d) + (multipleYears ? ', ' + d.slice(0, 4) : '');
 const longLabel = d => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(toTime(d)).getUTCDay()] + ', ' + label(d) + ', ' + d.slice(0, 4);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -287,12 +289,22 @@ const tileRow = t => '<span class="tilerow" aria-label="' + t + '">' + [...t].ma
 
 // ---- derived data, always from every game so filters never change a game's history
 GAMES.forEach((g, i) => {
+  g.index = i;
   g.time = toTime(g.date);
   g.count = c => [...g.tiles].filter(x => x === c).length;
   const win = GAMES.slice(Math.max(0, i - 6), i + 1);
   g.avgScore = win.length === 7 ? mean(win.map(x => x.score)) : null;
   g.avgPct = win.length === 7 ? mean(win.map(x => x.pct)) : null;
 });
+const longestStreak = (() => {
+  let run = 0, best = 0;
+  GAMES.forEach((g, i) => {
+    run = i && g.time - GAMES[i - 1].time === DAY ? run + 1 : 1;
+    best = Math.max(best, run);
+  });
+  return best;
+})();
+
 const fit = (() => {
   const xs = GAMES.map(g => g.score), ys = GAMES.map(g => g.pct), mx = mean(xs), my = mean(ys);
   let num = 0, den = 0;
@@ -301,18 +313,6 @@ const fit = (() => {
   return { at: x => m * x + b };
 })();
 GAMES.forEach(g => { g.vsTypical = fit.at(g.score) - g.pct; });
-
-const missed = [];
-for (let i = 1; i < GAMES.length; i++)
-  for (let t = GAMES[i - 1].time + DAY; t < GAMES[i].time; t += DAY) missed.push(t);
-const streak = (() => {
-  let cur = 1, best = 1;
-  for (let i = 1; i < GAMES.length; i++) {
-    cur = GAMES[i].time - GAMES[i - 1].time === DAY ? cur + 1 : 1;
-    best = Math.max(best, cur);
-  }
-  return { cur, best };
-})();
 
 // ---- filter state
 const monthKeys = [...new Set(GAMES.map(g => g.date.slice(0, 7)))];
@@ -386,26 +386,12 @@ function niceTicks(lo, hi, count) {
   return out;
 }
 
-function dateTicks(t0, t1, width) {
-  // Start of each month, or weekly starts on short ranges.
-  const span = (t1 - t0) / DAY, out = [];
-  if (span > 45) {
-    const d = new Date(t0); d.setUTCDate(1);
-    while (d.getTime() <= t1) { if (d.getTime() >= t0) out.push(d.getTime()); d.setUTCMonth(d.getUTCMonth() + 1); }
-    if (out.length < 2) out.unshift(t0);
-  } else {
-    const step = (width < 420 ? 14 : 7) * DAY;
-    for (let t = t0; t <= t1; t += step) out.push(t);
-  }
-  return out;
-}
 const shortDate = t => { const d = new Date(t); return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
 
 // ---- time series: score and percentile share one drawing routine
 function timeChart(el, opts) {
   const W = Math.max(el.clientWidth, 300), H = opts.height, L = opts.left, R = 54, T = 14, B = 26;
-  const t0 = view[0].time, t1 = Math.max(view[view.length - 1].time, t0 + DAY);
-  const X = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+  const X = g => L + (g.index - view[0].index) / Math.max(1, view.length - 1) * (W - L - R);
   const [yLo, yHi, ticks] = opts.domain(view);
   const Y = v => opts.flip ? T + (v - yLo) / (yHi - yLo) * (H - T - B) : H - B - (v - yLo) / (yHi - yLo) * (H - T - B);
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
@@ -415,23 +401,26 @@ function timeChart(el, opts) {
   });
   const base = opts.flip ? Y(yHi) : Y(yLo);
   s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + base + '" y2="' + base + '" stroke="var(--axis)"/>';
-  dateTicks(t0, t1, W).forEach(t => { s += '<text x="' + X(t) + '" y="' + (H - 7) + '" text-anchor="middle">' + shortDate(t) + '</text>'; });
-  view.forEach(g => { s += '<circle cx="' + X(g.time) + '" cy="' + Y(g[opts.key]) + '" r="3" fill="var(--muted)" fill-opacity=".6"/>'; });
+  const interval = Math.max(1, Math.ceil(view.length * 78 / (W - L - R)));
+  view.forEach((g, i) => {
+    if (i % interval === 0) s += '<text x="' + X(g) + '" y="' + (H - 7) + '" text-anchor="middle">' + displayDate(g.date) + '</text>';
+  });
+  view.forEach(g => { s += '<circle cx="' + X(g) + '" cy="' + Y(g[opts.key]) + '" r="3" fill="var(--muted)" fill-opacity=".6"/>'; });
   const line = view.filter(g => g[opts.avg] !== null);
-  if (line.length > 1) s += '<path d="M' + line.map(g => X(g.time).toFixed(1) + ',' + Y(g[opts.avg]).toFixed(1)).join('L') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  if (line.length > 1) s += '<path d="M' + line.map(g => X(g).toFixed(1) + ',' + Y(g[opts.avg]).toFixed(1)).join('L') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
   if (line.length) {
     const e = line[line.length - 1];
-    s += '<circle cx="' + X(e.time) + '" cy="' + Y(e[opts.avg]) + '" r="4" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>';
-    s += '<text class="strong" x="' + (X(e.time) + 8) + '" y="' + (Y(e[opts.avg]) + 4) + '">' + opts.short(e[opts.avg]) + '</text>';
+    s += '<circle cx="' + X(e) + '" cy="' + Y(e[opts.avg]) + '" r="4" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>';
+    s += '<text class="strong" x="' + (X(e) + 8) + '" y="' + (Y(e[opts.avg]) + 4) + '">' + opts.short(e[opts.avg]) + '</text>';
   }
   const best = opts.best(view);
-  const bx = X(best.time), by = Y(best[opts.key]);
+  const bx = X(best), by = Y(best[opts.key]);
   s += '<circle cx="' + bx + '" cy="' + by + '" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>';
   const anchor = bx > W - R - 70 ? 'end' : bx < L + 70 ? 'start' : 'middle';
   s += '<text class="strong" x="' + bx + '" y="' + Math.max(by - 10, 11) + '" text-anchor="' + anchor + '">' + opts.bestLabel(best) + '</text>';
   s += '<g class="hover" visibility="hidden"><line y1="' + T + '" y2="' + (H - B) + '" stroke="var(--axis)"/><circle r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/></g></svg>';
   el.innerHTML = s;
-  attachHover(el, view.map(g => ({ x: X(g.time), y: Y(g[opts.key]), game: g })), (m, mk) => {
+  attachHover(el, view.map(g => ({ x: X(g), y: Y(g[opts.key]), game: g })), (m, mk) => {
     mk.setAttribute('visibility', 'visible');
     const l = mk.querySelector('line'), c = mk.querySelector('circle');
     l.setAttribute('x1', m.x); l.setAttribute('x2', m.x);
@@ -448,7 +437,7 @@ function drawScore() {
     },
     tick: v => v / 1000 + 'k', short: v => (v / 1000).toFixed(1) + 'k',
     best: v => v.reduce((a, b) => (b.score > a.score ? b : a)),
-    bestLabel: g => fmt(g.score) + ' on ' + label(g.date)
+    bestLabel: g => fmt(g.score) + ' on ' + displayDate(g.date)
   });
 }
 function drawPct() {
@@ -457,7 +446,7 @@ function drawPct() {
     domain: () => [0, 100, [0, 25, 50, 75, 100]],
     tick: v => 'top ' + v + '%', short: v => 'top ' + Math.round(v) + '%',
     best: v => v.reduce((a, b) => (b.pct < a.pct ? b : a)),
-    bestLabel: g => 'top ' + g.pct + '% on ' + label(g.date)
+    bestLabel: g => 'top ' + g.pct + '% on ' + displayDate(g.date)
   });
 }
 
@@ -475,8 +464,9 @@ function drawField() {
   });
   ticks.forEach(v => { s += '<text x="' + X(v) + '" y="' + (H - 16) + '" text-anchor="middle">' + v / 1000 + 'k</text>'; });
   s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 1) + '" text-anchor="middle">Score</text>';
-  const clamp = v => Math.min(100, Math.max(0, v));
-  s += '<line x1="' + X(lo) + '" y1="' + Y(clamp(fit.at(lo))) + '" x2="' + X(hi) + '" y2="' + Y(clamp(fit.at(hi))) + '" stroke="var(--ink)" stroke-width="2"/>';
+  // Clip the line to the plot without changing the fitted slope.
+  s += '<defs><clipPath id="field-bounds"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath></defs>';
+  s += '<line clip-path="url(#field-bounds)" x1="' + X(lo) + '" y1="' + Y(fit.at(lo)) + '" x2="' + X(hi) + '" y2="' + Y(fit.at(hi)) + '" stroke="var(--ink)" stroke-width="2"/>';
   const inView = new Set(view);
   GAMES.filter(g => !inView.has(g)).forEach(g => { s += '<circle cx="' + X(g.score) + '" cy="' + Y(g.pct) + '" r="3" fill="var(--muted)" fill-opacity=".3"/>'; });
   view.forEach(g => { s += '<circle cx="' + X(g.score) + '" cy="' + Y(g.pct) + '" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="1"/>'; });
@@ -484,7 +474,7 @@ function drawField() {
   const harsh = sorted[0], kind = sorted[sorted.length - 1];
   [[kind, -9], [harsh, 16]].forEach(([g, dy]) => {
     const px = X(g.score), a = px > W - R - 70 ? 'end' : px < L + 70 ? 'start' : 'middle';
-    s += '<text class="strong" x="' + px + '" y="' + (Y(g.pct) + dy) + '" text-anchor="' + a + '">' + label(g.date) + '</text>';
+    s += '<text class="strong" x="' + px + '" y="' + (Y(g.pct) + dy) + '" text-anchor="' + a + '">' + displayDate(g.date) + '</text>';
   });
   s += '<text class="strong" x="' + (L + 8) + '" y="' + (T + 14) + '">Harder day</text>';
   s += '<text class="strong" x="' + (W - R - 8) + '" y="' + (Y(100) - 8) + '" text-anchor="end">Easier day</text>';
@@ -500,23 +490,19 @@ function drawField() {
 
 function drawWall() {
   const el = $('c-wall');
-  const W = Math.max(el.clientWidth, 300);
-  const t0 = view[0].time, days = Math.round((view[view.length - 1].time - t0) / DAY) + 1;
   const L = 22, gap = 2, top = 20;
-  const cell = Math.min(26, Math.max(6, (W - L) / days - gap)), step = cell + gap;
+  const W = Math.max(el.clientWidth, L + view.length * 8);
+  const cell = Math.min(26, Math.max(6, (W - L) / view.length - gap)), step = cell + gap;
   const H = top + 10 * step;
-  const byDay = new Map(view.map(g => [Math.round((g.time - t0) / DAY), g]));
-  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" style="max-width:' + (L + days * step) + 'px">';
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" style="min-width:' + W + 'px">';
   for (let r = 0; r < 10; r++) if (r === 0 || r === 4 || r === 9) s += '<text x="' + (L - 6) + '" y="' + (top + r * step + cell / 2 + 4) + '" text-anchor="end">' + (r + 1) + '</text>';
   let lastLabelX = -99;
-  for (let d = 0; d < days; d++) {
-    const t = new Date(t0 + d * DAY), x = L + d * step;
-    if ((d === 0 || t.getUTCDate() === 1) && x - lastLabelX > 44) {
-      s += '<text x="' + x + '" y="12">' + MONTHS[t.getUTCMonth()] + (d === 0 && t.getUTCDate() !== 1 ? ' ' + t.getUTCDate() : '') + '</text>';
+  for (const [d, g] of view.entries()) {
+    const x = L + d * step;
+    if ((!d || g.date.slice(0, 7) !== view[d - 1].date.slice(0, 7)) && x - lastLabelX > 72 && x < W - 65) {
+      s += '<text x="' + x + '" y="12">' + displayDate(g.date) + '</text>';
       lastLabelX = x;
     }
-    const g = byDay.get(d);
-    if (!g) continue;
     [...g.tiles].forEach((c, r) => {
       s += '<g data-d="' + d + '"><rect x="' + x + '" y="' + (top + r * step) + '" width="' + cell + '" height="' + cell + '" rx="2" fill="var(--tile-' + c.toLowerCase() + ')"/>';
       s += '</g>';
@@ -527,7 +513,7 @@ function drawWall() {
   svg.addEventListener('pointermove', e => {
     const n = e.target.closest ? e.target.closest('[data-d]') : null;
     if (!n) return hideTip();
-    showTip(gameTip(byDay.get(+n.dataset.d)), e.clientX, e.clientY);
+    showTip(gameTip(view[+n.dataset.d]), e.clientX, e.clientY);
   });
   svg.addEventListener('pointerleave', hideTip);
   const legend = ORDER.map(c => '<span class="item"><span class="t ' + c + '" style="width:14px;height:14px">' + '</span>' + TILE_INFO[c].name + ' ' + TILE_INFO[c].range + '</span>').join('');
@@ -603,12 +589,10 @@ function drawSummary() {
   const items = [
     ['Average score', fmt(mean(scores)), scoreSub],
     ['Average finish', 'Top ' + Math.round(mean(pcts)) + '%', pctSub],
-    ['Best score', fmt(best.score), label(best.date) + ' · top ' + best.pct + '%'],
+    ['Best score', fmt(best.score), displayDate(best.date) + ' · top ' + best.pct + '%'],
     ['Best finish', 'Top ' + Math.min(...pcts) + '%', top25 + ' games in top 25%'],
     ['Games with no red', redFree + ' of ' + view.length, Math.round(redFree / view.length * 100) + '%'],
     ['Blues per game', mean(view.map(g => g.count('B'))).toFixed(1), 'Rounds of 9,000+'],
-    ['Play streak', streak.cur + (streak.cur === 1 ? ' day' : ' days'), streak.cur === streak.best ? 'Your longest' : 'Longest: ' + streak.best + ' days'],
-    ['Missed days', String(missed.length), missed.length ? missed.slice(-2).map(shortDate).join(', ') : 'None']
   ];
   $('kpis').innerHTML = items.map(k => '<div class="card kpi"><div class="eyebrow">' + k[0] + '</div><div class="value">' + k[1] + '</div><div class="sub">' + k[2] + '</div></div>').join('');
 
@@ -619,7 +603,7 @@ function drawSummary() {
   } else {
     $('lede').textContent = GAMES.length + ' games so far.';
   }
-  $('stamp').textContent = GAMES.length + ' games · ' + label(GAMES[0].date) + ' to ' + label(last.date) + ', ' + last.date.slice(0, 4);
+  $('stamp').textContent = GAMES.length + ' games · ' + displayDate(GAMES[0].date) + ' to ' + label(last.date) + ', ' + last.date.slice(0, 4) + ' · Longest streak ' + longestStreak + (longestStreak === 1 ? ' day' : ' days');
 }
 
 function drawTables() {
@@ -628,7 +612,7 @@ function drawTables() {
     groups.map(({ k, g }) => '<tr><td>' + MONTHS[+k.slice(5) - 1] + ' ' + k.slice(0, 4) + '</td><td class="n">' + g.length + '</td><td class="n">' + fmt(mean(g.map(x => x.score))) + '</td><td class="n">' + fmt(Math.max(...g.map(x => x.score))) + '</td><td class="n">' + fmt(Math.min(...g.map(x => x.score))) + '</td><td class="n">Top ' + Math.round(mean(g.map(x => x.pct))) + '%</td></tr>').join('') + '</tbody>';
   const top = [...GAMES].sort((a, b) => b.score - a.score).slice(0, 5);
   $('t-bests').innerHTML = '<thead><tr><th class="n">#</th><th>Date</th><th>Tiles</th><th class="n">Score</th><th class="n">Finish</th></tr></thead><tbody>' +
-    top.map((g, i) => '<tr><td class="n">' + (i + 1) + '</td><td>' + label(g.date) + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td></tr>').join('') + '</tbody>';
+    top.map((g, i) => '<tr><td class="n">' + (i + 1) + '</td><td>' + displayDate(g.date) + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td></tr>').join('') + '</tbody>';
   drawLog();
 }
 
@@ -789,22 +773,30 @@ $('score-form').addEventListener('submit', async e => {
   $('score-save').disabled = true;
   setAddStatus('Saving...');
   try {
-    // Check both places a stat file can be, so a score is never overwritten.
-    for (const path of ['/contents/' + game.name, '/contents/' + game.folder + '/' + game.name]) {
-      const found = await github(path + '?ref=main');
-      if (found.ok) { setAddStatus(explainGithubFailure(422), 'bad'); return; }
-      if (found.status !== 404) { setAddStatus(explainGithubFailure(found.status), 'bad'); return; }
+    const path = '/contents/' + game.folder + '/' + game.name;
+    // Check for a manual upload still waiting for the archive workflow.
+    const pending = await github('/contents/' + game.name + '?ref=main');
+    if (pending.ok) {
+      const file = await pending.json();
+      if (atob(file.content).split(/\r?\n/)[0].trim().endsWith(game.date.slice(0, 4))) {
+        setAddStatus(explainGithubFailure(422), 'bad');
+        return;
+      }
+    } else if (pending.status !== 404) {
+      setAddStatus(explainGithubFailure(pending.status), 'bad');
+      return;
     }
+    // A create without a SHA cannot overwrite an existing archived score.
     const bytes = new TextEncoder().encode(game.content);
-    const saved = await github('/contents/' + game.name, {
+    const saved = await github(path, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: game.name, branch: 'main', content: btoa(String.fromCharCode(...bytes)) })
+      body: JSON.stringify({ message: game.date, branch: 'main', content: btoa(String.fromCharCode(...bytes)) })
     });
     if (!saved.ok) { setAddStatus(explainGithubFailure(saved.status), 'bad'); return; }
     $('score-input').value = '';
     updatePreview();
-    setAddStatus('Saved ' + label(game.date) + '. The dashboard should update within a couple of minutes.', 'good');
+    setAddStatus('Saved ' + longLabel(game.date) + '. The dashboard should update within a couple of minutes.', 'good');
   } catch (err) {
     setAddStatus('Could not reach GitHub, so check whether the score saved before trying again.', 'bad');
   } finally {
