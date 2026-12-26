@@ -105,8 +105,8 @@ def rebuild_index(now, root=ROOT):
         require(path.parent.name == str(day.year))
         require(path.stat().st_size <= LIMIT)
         validate(json.loads(path.read_text(encoding="utf8")), day)
-        if day <= latest(now):
-            days.append(path.stem)
+        # Index every validated upload. The viewer handles spoiler visibility.
+        days.append(path.stem)
     write_json(root / "dates.json", sorted(days, reverse=True))
 
 

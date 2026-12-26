@@ -12,8 +12,9 @@ Add new scores through the website, or push a day's result to the repo root as `
 from any device. Viewing released days requires no extension or account.
 GitHub stores the score and a separate collection/YYYY/YYYY-MM-DD.json
 record containing only the date and ten museum URLs in round order.
-These files are public immediately. The site lists each game after its
-day ends worldwide. Download released links exports the published list.
+These files are public immediately. The public site hides today's records until you choose
+**Show today's collection**. They appear automatically the next day in your
+browser's time zone. Download released links exports the visible dates.
 
 ### Setup for submitting scores
 
@@ -56,8 +57,8 @@ daily result. GitHub Actions cannot access your browser tabs.
 
 The Released collection workflow validates dated files and rebuilds
 collection/dates.json on uploads, manual dispatch and daily at 12:17 and
-18:17 UTC. Dates are released from 12:00 UTC the following day (UTC-12).
-The public viewer checks the cutoff again. It reads main directly and falls
+18:17 UTC. Every validated upload is indexed immediately. The public viewer filters
+future dates and waits for an explicit reveal before fetching today's links. It reads main directly and falls
 back to the GitHub Pages copy. The gallery, catalog and timeline fetch
 metadata and available public-domain thumbnails from
 [The Met Collection API](https://metmuseum.github.io/). Cleveland works
@@ -71,7 +72,9 @@ original link remains visible. No artwork or descriptions are archived.
     node test_submission.cjs
     node test_collection.cjs
 
-The tests use simulated browser and network responses. Open collection.html
-as a local file for fictional preview data. To check published files locally,
-run python -m http.server 8000 --bind 127.0.0.1 and open
-http://127.0.0.1:8000/collection.html.
+The tests use simulated browser and network responses. To test a pulled collection locally,
+run python archive_daily.py --index-only followed by
+python -m http.server 8000 --bind 127.0.0.1 and open
+http://127.0.0.1:8000/collection.html. The loopback preview includes today's
+real links automatically. A file opened directly reads the GitHub copy.
+Use collection.html#preview for fictional data.

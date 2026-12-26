@@ -40,12 +40,12 @@ img,svg{display:block;width:100%;height:216px;object-fit:contain;background:#e8e
 <nav><a href="index.html">← Scores</a><span>Anthropeum / Collection</span></nav>
 <header><div><h1>Daily collection</h1><p id="note" role="status">Checking for released games…</p></div>
 <div class="switch" role="tablist" aria-label="Collection view"><button role="tab" id="tab-gallery" aria-controls="items" data-view="gallery">Gallery</button><button role="tab" id="tab-catalog" aria-controls="items" data-view="catalog">Catalog</button><button role="tab" id="tab-timeline" aria-controls="items" data-view="timeline">Timeline</button></div></header>
-<div class="tools"><select aria-label="Game date" id="day"></select><input type="search" id="search" placeholder="Search this game by name, place or date" aria-label="Search this game"><button hidden id="export-links">Download released links</button><small id="count" aria-live="polite"></small></div>
+<div class="tools"><button id="reveal" hidden>Show today’s collection</button><select aria-label="Game date" id="day"></select><input type="search" id="search" placeholder="Search this game by name, place or date" aria-label="Search this game"><button hidden id="export-links">Download released links</button><small id="count" aria-live="polite"></small></div>
 <div id="items" role="tabpanel" tabindex="0"></div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const demo=location.protocol==='file:' || location.hash==='#preview';
+const demo=location.hash==='#preview';
 const samples=['Cloud jar','Reed flask','Sun bowl','Ripple vase','Petal cup','Lantern urn','Rain vessel','Dune flask','Star pitcher','Tide bowl'].map((name,i)=>({
   round:i+1,name,year:[880,1230,420,1560,690,1140,1860,350,1670,950][i],
   place:['Westmere','Vale of Ferns','Lark Island','Port Amber','Nacre Bay'][i%5],
@@ -80,10 +80,15 @@ function render(){
   $('items').innerHTML=rows.map(card).join('')||(records.length?'<p>No matches. Try another search.</p>':'');
   $('count').textContent=rows.length+' of '+records.length;
 }
-const released=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Date.parse(d+'T00:00:00Z')+36*3600000<=Date.now();
+const now=new Date();
+const today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const local=location.hostname==='localhost'||location.hostname==='127.0.0.1';
+let showToday=local;
+const validDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d));
+const released=d=>validDate(d)&&(d<today||(d===today&&showToday));
 async function read(path){
   // A bot commit can update main before the Pages build picks it up.
-  if(location.hostname==='carterlagasse.github.io'){
+  if(location.protocol==='file:'||location.hostname==='carterlagasse.github.io'){
     try{
       const live=await fetch('https://raw.githubusercontent.com/CarterLagasse/anthropeum/main/collection/'+path,
         {cache:'no-store',signal:AbortSignal.timeout(8000)});
@@ -157,6 +162,9 @@ async function load(){
   try{
     const links=await dayLinks(d);
     if(run!==generation)return;
+    // Show the saved links immediately, even on a slow museum connection.
+    records=links.map((source,i)=>({source,round:i+1,name:'Museum record',description:'Loading details...'}));
+    render();
     const results=await Promise.all(links.map(details));
     if(run!==generation)return;
     records=results;
@@ -171,16 +179,28 @@ function options(dates,selected){
   dates.forEach(d=>$('day').add(new Option(d==='sample'?'Sample game':d==='museum'?'Live Met example':d,d)));
   $('day').value=selected;
 }
-async function init(){
+async function init(knownDates){
   render();
   try{
-    const dates=demo?['sample','museum']:(await read('dates.json')).filter(released).sort().reverse();
+    const index=knownDates ?? (demo?[]:await read('dates.json'));
+    if(!demo&&!showToday&&index.includes(today)){
+      const reveal=$('reveal');
+      reveal.hidden=false;
+      reveal.onclick=async()=>{
+        reveal.hidden=true;
+        showToday=true;
+        $('day').hidden=false;
+        $('search').value='';
+        await init(index);
+      };
+    }
+    const dates=demo?['sample','museum']:index.filter(released).sort().reverse();
     if(!dates.length){
-      $('note').textContent='No released games available.';
+      $('note').textContent=index.includes(today)?'Today’s game is archived. Reveal it after playing.':'No games archived yet.';
       $('day').hidden=true;
       return;
     }
-    const requested=location.hash.slice(1);
+    const requested=knownDates?today:location.hash.slice(1);
     options(dates,dates.includes(requested)?requested:dates[0]);
     const download=$('export-links');
     download.hidden=demo;

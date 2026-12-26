@@ -47,7 +47,7 @@ class Archive(unittest.TestCase):
         def index(now):
             rebuild_index(now, self.root)
             return json.loads((self.root / "dates.json").read_text())
-        self.assertEqual(index(NOW - timedelta(seconds=1)), [])
+        self.assertEqual(index(NOW - timedelta(days=1)), ["2024-02-29"])
         self.assertEqual(index(NOW), ["2024-02-29"])
         write_json(path, {"date": DAY.isoformat(), "links": []})
         with self.assertRaises(ValueError):

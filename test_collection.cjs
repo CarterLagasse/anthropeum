@@ -2,7 +2,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const js = fs.readFileSync('collection.html', 'utf8').split('<script>')[1].split('</script>')[0];
-async function run(preview,hosted=false) {
+async function run(preview,hosted=false,todayOnly=false) {
+  const now=new Date();
+  const today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const elements = {};
   const buttons = ['gallery','catalog','timeline'].map(view => ({dataset:{view},setAttribute(){}}));
   const document = {
@@ -18,11 +20,22 @@ async function run(preview,hosted=false) {
       if(objectID===10)throw Error();
       return {ok:true,json:async()=>({objectID,title:'<b>Example</b>',objectBeginDate:100-objectID})};
     }
+    if(todayOnly)return {ok:true,json:async()=>url.endsWith('dates.json')?[today]:{date:today,links}};
     return {ok:true,json:async()=>url.endsWith('dates.json') ? ['2999-01-01','2001-01-01'] :
       {date:'2001-01-01',links}};
   };
-  vm.runInNewContext(js,{document,AbortSignal,location:{hostname:hosted?'carterlagasse.github.io':'localhost',hash:'',protocol:preview?'file:':'https:'},Option:class{constructor(t,v){this.value=v}},fetch});
+  vm.runInNewContext(js,{document,AbortSignal,location:{hostname:hosted?'carterlagasse.github.io':'localhost',hash:preview?'#preview':'',protocol:preview?'file:':'https:'},Option:class{constructor(t,v){this.value=v}},fetch});
   await new Promise(resolve=>setImmediate(resolve));
+  if(todayOnly&&hosted){
+    assert.equal(requests.length,1);
+    assert.equal(elements.reveal.hidden,false);
+    assert.equal(elements.day.hidden,true);
+    assert.equal(elements.items.innerHTML,'');
+    await elements.reveal.onclick();
+    assert.equal(elements.reveal.hidden,true);
+    assert.equal(elements.day.hidden,false);
+  }
+  if(todayOnly)assert.equal(elements.day.value,today);
   for(const button of buttons){
     button.onclick();
     assert.equal(elements.items.className,button.dataset.view);
@@ -35,6 +48,8 @@ async function run(preview,hosted=false) {
     elements.search.oninput();
     assert.equal(elements.count.textContent,'1 of 10');
     return;
+  } else if(todayOnly){
+    assert(requests[1].endsWith(today+'.json'));
   } else if(hosted){
     assert.equal(elements.day.value,'2001-01-01');
     assert.match(requests[1],/raw\.githubusercontent\.com.*2001-01-01.json/);
@@ -47,4 +62,4 @@ async function run(preview,hosted=false) {
   assert.match(elements.items.innerHTML,/Museum details unavailable/);
   assert.equal((elements.items.innerHTML.match(/View museum record/g)||[]).length,10);
 }
-Promise.all([run(true),run(false),run(false,true)]).then(()=>console.log('Collection UI checks passed'));
+Promise.all([run(true),run(false),run(false,true),run(false,true,true),run(false,false,true)]).then(()=>console.log('Collection UI checks passed'));
