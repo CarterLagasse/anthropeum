@@ -165,7 +165,7 @@ footer a { color: inherit; }
       <h1>Anthropeum Scores</h1>
       <p class="lede" id="lede"></p>
     </div>
-    <div class="stamp" id="stamp"></div>
+    <div><div class="stamp" id="stamp"></div><a href="collection.html">Browse collection &rarr;</a></div>
   </header>
 
   <div class="controls" role="group" aria-label="Choose which games to show">
@@ -190,6 +190,7 @@ footer a { color: inherit; }
       </div>
       <div class="add-preview" id="score-preview"></div>
     </form>
+    <p class="add-status" id="museum-status" role="status">Score only. Connect the museum extension to archive links automatically.</p>
     <p class="add-status" id="add-status" role="status"></p>
   </section>
 
@@ -794,6 +795,9 @@ $('score-form').addEventListener('submit', async e => {
       body: JSON.stringify({ message: game.date, branch: 'main', content: btoa(String.fromCharCode(...bytes)) })
     });
     if (!saved.ok) { setAddStatus(explainGithubFailure(saved.status), 'bad'); return; }
+    // Never pass credentials, share text or GitHub responses to the extension.
+    const {date, score, tiles} = game;
+    window.postMessage({type:'anthropeum-score-saved', date, score, tiles}, '*');
     $('score-input').value = '';
     updatePreview();
     setAddStatus('Saved ' + longLabel(game.date) + '. The dashboard should update within a couple of minutes.', 'good');
