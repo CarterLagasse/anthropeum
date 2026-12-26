@@ -675,6 +675,14 @@ const TILE_BAND = { B: [9000, 10000], G: [6000, 8999], Y: [3000, 5999], R: [0, 2
 let githubToken = null;
 try { githubToken = localStorage.getItem(TOKEN_KEY); } catch (e) {}
 
+const savedScores = new Map(GAMES.map(g => [g.date, g]));
+function isToday(date) {
+  const now = new Date();
+  return date === new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+function canArchive(date) {
+  return isToday(date) && $('museum-status').dataset.connected === 'true';
+}
 function parseShareText(text) {
   // Same rules as parse_game in build_dashboard.py. Returns a game, or { error }.
   const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -693,7 +701,6 @@ function parseShareText(text) {
   if (score < low || score > high) return { error: 'Score ' + fmt(score) + ' does not match its tiles (' + fmt(low) + ' to ' + fmt(high) + ').' };
   if (pct > 100) return { error: 'The finish must be 100% or less.' };
   const isoDate = when.toISOString().slice(0, 10);
-  if (GAMES.some(g => g.date === isoDate)) return { error: label(isoDate) + ', ' + year + ' already has a score.' };
   const name = (month + 1) + '_' + day;
   return {
     date: isoDate, tiles, score, pct, name,
@@ -728,10 +735,46 @@ function showTokenState() {
   updatePreview();
 }
 
+function submission(text) {
+  const game = parseShareText(text);
+  if (game.error) return game;
+  const prior = savedScores.get(game.date);
+  if (!prior) return game;
+  if (!canArchive(game.date)) return {error: longLabel(game.date) + ' already has a score.'};
+  if (prior.score !== game.score || prior.tiles !== game.tiles || prior.pct !== game.pct)
+    return {error: 'This result differs from the saved score. Nothing changed.'};
+  return {...game, retry:true};
+}
+
+function finishScore(game) {
+  savedScores.set(game.date, game);
+  if (canArchive(game.date)) {
+    const {date, score, tiles} = game;
+    window.postMessage({type:'anthropeum-score-saved', date, score, tiles}, '*');
+  }
+  $('score-input').value = '';
+  updatePreview();
+  setAddStatus(game.retry ? 'Score already saved. Left it unchanged.' :
+    'Saved ' + longLabel(game.date) + '. The dashboard should update within a couple of minutes.', 'good');
+}
+
+function checkExisting(file, game) {
+  const bytes = Uint8Array.from(atob(file.content), c => c.charCodeAt(0));
+  const prior = parseShareText(new TextDecoder().decode(bytes));
+  if (prior.date !== game.date) return false;
+  savedScores.set(prior.date, prior);
+  const checked = submission(game.content);
+  if (checked.retry) finishScore(checked);
+  else setAddStatus(checked.error, 'bad');
+  return true;
+}
+
 function updatePreview() {
   const text = $('score-input').value;
-  const game = text.trim() ? parseShareText(text) : null;
-  $('score-save').disabled = !githubToken || !game || !!game.error;
+  const game = text.trim() ? submission(text) : null;
+  $('score-save').textContent = game?.retry ? 'Retry archive only' :
+    ($('museum-status').dataset.connected === 'true' && (!game?.date || isToday(game.date))) ? 'Add score + archive' : 'Add score';
+  $('score-save').disabled = !game || !!game.error || (!game.retry && !githubToken);
   if (!game) { $('score-preview').textContent = ''; return; }
   $('score-preview').innerHTML = game.error ? '<span class="down">' + esc(game.error) + '</span>'
     : esc(longLabel(game.date)) + ' · ' + tileRow(game.tiles) + ' · ' + fmt(game.score) + ' · top ' + game.pct + '%';
@@ -769,7 +812,8 @@ $('score-input').addEventListener('input', () => { setAddStatus(''); updatePrevi
 
 $('score-form').addEventListener('submit', async e => {
   e.preventDefault();
-  const game = parseShareText($('score-input').value);
+  const game = submission($('score-input').value);
+  if (game.retry) return finishScore(game);
   if (game.error || !githubToken) return updatePreview();
   $('score-save').disabled = true;
   setAddStatus('Saving...');
@@ -779,13 +823,19 @@ $('score-form').addEventListener('submit', async e => {
     const pending = await github('/contents/' + game.name + '?ref=main');
     if (pending.ok) {
       const file = await pending.json();
-      if (atob(file.content).split(/\r?\n/)[0].trim().endsWith(game.date.slice(0, 4))) {
-        setAddStatus(explainGithubFailure(422), 'bad');
-        return;
-      }
+      if (checkExisting(file, game)) return;
     } else if (pending.status !== 404) {
       setAddStatus(explainGithubFailure(pending.status), 'bad');
       return;
+    }
+    // The deployed dashboard may lag behind a successful upload.
+    if (canArchive(game.date)) {
+      const current = await github(path + '?ref=main');
+      if (current.ok) {
+        if (!checkExisting(await current.json(), game)) setAddStatus(explainGithubFailure(422), 'bad');
+        return;
+      }
+      if (current.status !== 404) { setAddStatus(explainGithubFailure(current.status), 'bad'); return; }
     }
     // A create without a SHA cannot overwrite an existing archived score.
     const bytes = new TextEncoder().encode(game.content);
@@ -795,12 +845,7 @@ $('score-form').addEventListener('submit', async e => {
       body: JSON.stringify({ message: game.date, branch: 'main', content: btoa(String.fromCharCode(...bytes)) })
     });
     if (!saved.ok) { setAddStatus(explainGithubFailure(saved.status), 'bad'); return; }
-    // Never pass credentials, share text or GitHub responses to the extension.
-    const {date, score, tiles} = game;
-    window.postMessage({type:'anthropeum-score-saved', date, score, tiles}, '*');
-    $('score-input').value = '';
-    updatePreview();
-    setAddStatus('Saved ' + longLabel(game.date) + '. The dashboard should update within a couple of minutes.', 'good');
+    finishScore(game);
   } catch (err) {
     setAddStatus('Could not reach GitHub, so check whether the score saved before trying again.', 'bad');
   } finally {

@@ -1,3 +1,7 @@
+// Fix the browser's local date without depending on the test runner's timezone.
+class LocalDate extends Date {
+  constructor(...args){if(args.length)super(...args);else super(2001,0,1,23,59)}
+}
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -14,7 +18,7 @@ const rows = links.map((_,i)=>({
     return {matches:s=>s==='.end-round-details',querySelectorAll:()=>[{href:links[i]+'?tracking=1'}]};
   }
 }));
-const context={
+const context={Date:LocalDate,
   chrome:{runtime:{onMessage:{addListener(){}}},action:{onClicked:{addListener(){}}}},
   location:{origin:'https://anthropeum.com'},
   document:{querySelectorAll:()=>rows},
@@ -34,12 +38,17 @@ vm.runInNewContext(source,context);
   context.chrome.tabs={query:async()=>[{id:1}],create:async tab=>opened.push(tab.url)};
   context.chrome.runtime.getURL=url=>url;
   context.chrome.scripting={executeScript:async ({func,args})=>[{result:await func(...args)}]};
+  context.chrome.tabs.query=async()=>[];
+  assert.equal(await context.archiveScore(game),'missing');
+  context.chrome.tabs.query=async()=>[{id:1}];
   assert.equal(await context.archiveScore(game),'saved');
   assert.deepEqual(Array.from(store['day:2001-01-01']),links);
   assert.deepEqual(opened,['collection.html#2001-01-01']);
   context.chrome.tabs.query=async()=>[];
   assert.equal(await context.archiveScore(game),'existing');
-  assert.equal(await context.archiveScore({...game,date:'2001-01-02'}),'missing');
+  assert.equal(await context.archiveScore({...game,date:'2001-01-02'}),'not-today');
+  assert.equal(await context.archiveScore({...game,date:'2000-12-31'}),'not-today');
+  assert.equal(opened.length,1);
   assert.equal(Object.keys(store).length,1);
   open=-1;
   links[9]=links[0];

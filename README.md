@@ -19,11 +19,16 @@ Add new scores through the website, or push a day's result to the repo root as `
 3. Paste the share message and click **Add score + archive**. If you see
    **Add score** alone, only the normal GitHub score upload is connected.
    Even the local dashboard writes real scores to GitHub when submitted.
-4. After GitHub accepts the score, the extension finds a completed scoreboard
+4. For today only (browser local time), after GitHub accepts the score, the extension finds a completed scoreboard
    matching the total and ten tile colors, expands the rounds and stores ten
    distinct museum URLs under the pasted date. It opens the private collection
    and loads museum details. Existing dates stay intact. The scoreboard does
    not independently confirm the pasted date, so use the matching share text.
+
+If capture fails, paste the same result again today and choose **Retry archive
+only**. The date, total, tile sequence and percentile must match. Existing
+links are left alone. Past and future scores never trigger automatic capture.
+Older duplicate scores stay blocked. You can still enter past links manually.
 
 The dashboard bridge runs only on the project dashboard URLs listed in the
 manifest. It sends the date, score and tile colors, never the GitHub token.

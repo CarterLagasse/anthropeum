@@ -58,25 +58,27 @@ chrome.action.onClicked.addListener(async tab => {
 async function archiveScore({date, score, tiles}) {
   if (!/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isInteger(score) ||
       score < 0 || score > 100000 || !/^[BGYR]{10}$/.test(tiles)) return 'invalid';
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if (date !== today) return 'not-today';
   const key = 'day:' + date;
   const existing = (await chrome.storage.local.get(key))[key];
-  if (!existing) {
-    const tabs = await chrome.tabs.query({url:'https://anthropeum.com/*'});
-    let links;
-    for (const tab of tabs) {
-      try {
-        const [{result}] = await chrome.scripting.executeScript({
-          target:{tabId:tab.id}, func:collectLinks, args:[{score, tiles}]
-        });
-        if (result) { links=result; break; }
-      } catch { /* Tab was closed or inaccessible. */ }
-    }
-    if (!links) return 'missing';
-    await chrome.storage.local.set({[key]:links});
+  if (existing) return 'existing';
+  const tabs = await chrome.tabs.query({url:'https://anthropeum.com/*'});
+  let links;
+  for (const tab of tabs) {
+    try {
+      const [{result}] = await chrome.scripting.executeScript({
+        target:{tabId:tab.id}, func:collectLinks, args:[{score, tiles}]
+      });
+      if (result) { links=result; break; }
+    } catch { /* Tab was closed or inaccessible. */ }
   }
+  if (!links) return 'missing';
+  await chrome.storage.local.set({[key]:links});
   // The archive page fetches museum details directly. No links go to the dashboard.
   await chrome.tabs.create({url:chrome.runtime.getURL('collection.html#'+date)});
-  return existing ? 'existing' : 'saved';
+  return 'saved';
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
