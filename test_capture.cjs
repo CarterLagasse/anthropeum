@@ -21,7 +21,7 @@ const rows = links.map((_,i)=>({
 const context={Date:LocalDate,
   chrome:{runtime:{onMessage:{addListener(){}}},action:{onClicked:{addListener(){}}}},
   location:{origin:'https://anthropeum.com'},
-  document:{querySelectorAll:()=>rows},
+  document:{querySelectorAll:()=>rows,getElementById:()=>null},
   setTimeout:f=>f()
 };
 vm.runInNewContext(source,context);
@@ -54,5 +54,35 @@ vm.runInNewContext(source,context);
   assert.equal(await context.collectLinks(),'links');
   rows.pop();
   assert.equal(await context.collectLinks(),'rounds');
-  console.log('Scoreboard capture checks passed');
+  // Both Atlas variants use numbered tabs. Simulate delayed shared-panel updates.
+  const atlasLinks=Array.from({length:10},(_,i)=>'https://www.metmuseum.org/art/collection/search/'+(100+i));
+  let active=0, displayed=0, clicks=0;
+  const tabs=Array.from({length:11},(_,i)=>({
+    id:'ra-tab-'+i,isConnected:true,
+    getAttribute(name){
+      if(name==='aria-selected')return String(active===i);
+      if(name==='aria-label'&&i)return 'Round '+i+': Sample, 1600, 7,000 points';
+    },
+    click(){active=i;clicks++}
+  }));
+  const panel={
+    getAttribute(name){if(name==='aria-labelledby')return 'ra-tab-'+displayed},
+    querySelectorAll(){return [{href:atlasLinks[displayed-1]+'?ref=mock'}]}
+  };
+  context.document.querySelectorAll=()=>[];
+  context.document.getElementById=id=>id==='ra-panel'?panel:tabs.find(t=>t.id===id);
+  context.setTimeout=fn=>{displayed=active;fn()};
+  assert.equal(await context.collectLinks({...game,score:70001}),'mismatch');
+  assert.equal(clicks,0);
+  assert.deepEqual(Array.from(await context.archiveScore(game)),atlasLinks);
+  assert.equal(active,0);
+  active=displayed=6;
+  assert.deepEqual(Array.from(await context.collectLinks(game)),atlasLinks);
+  assert.equal(active,6);
+  atlasLinks[4]='https://example.org/unknown';
+  assert.equal(await context.collectLinks(game),'links');
+  assert.equal(active,6);
+  tabs.pop();
+  assert.equal(await context.collectLinks(game),'rounds');
+  console.log('Classic and Atlas scoreboard capture checks passed');
 })();

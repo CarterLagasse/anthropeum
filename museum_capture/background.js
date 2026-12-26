@@ -1,29 +1,47 @@
 // Runs on the completed scoreboard when the dashboard requests links.
 async function collectLinks(expected) {
   if (location.origin !== 'https://anthropeum.com') return 'access';
-  const rows = [...document.querySelectorAll('button.end-round')];
-  if (rows.length !== 10) return 'rounds';
+  // The classic scoreboard has an accordion per round. Results Atlas
+  // (both rail and filmstrip) reuses a single panel for numbered tabs.
+  const classic = [...document.querySelectorAll('button.end-round')];
+  const atlas = classic.length !== 10;
+  const tab = i => document.getElementById('ra-tab-' + i);
+  const rows = atlas ? Array.from({length:10}, (_, i) => tab(i+1)) : classic;
+  if (atlas && (!tab(0) || rows.some(row => !row) || tab(11))) return 'rounds';
   if (expected) {
-    const number = el => Number(el?.textContent.replace(/\D/g, '') || NaN);
-    const total = number(document.querySelector('.end-total'));
-    const scores = rows.map(row => number(row.querySelector('.end-round-score')));
-    if (!Number.isInteger(total) || scores.some(n => !Number.isInteger(n) || n > 10000) ||
-        scores.reduce((a,b) => a+b,0) !== total) return 'scores';
+    const number = text => Number(text?.replace(/\D/g, '') || NaN);
+    const scores = rows.map(row => {
+      if (!atlas) return number(row.querySelector('.end-round-score')?.textContent);
+      // Only the final points field is relevant. Titles may contain dates and commas.
+      const points = row.getAttribute('aria-label')?.split(', ').pop().match(/^(\d[\d,.\s']*)\s+points$/i);
+      return number(points?.[1]);
+    });
+    const sum = scores.reduce((a,b) => a+b,0);
+    if (scores.some(n => !Number.isInteger(n) || n > 10000)) return 'scores';
+    if (!atlas && number(document.querySelector('.end-total')?.textContent) !== sum) return 'scores';
     const tiles = scores.map(n => n >= 9000 ? 'B' : n >= 6000 ? 'G' : n >= 3000 ? 'Y' : 'R').join('');
-    if (total !== expected.score || tiles !== expected.tiles) return 'mismatch';
+    if (sum !== expected.score || tiles !== expected.tiles) return 'mismatch';
   }
   const expanded = row => row.getAttribute('aria-expanded') === 'true';
-  const previous = rows.find(expanded);
+  const selected = row => row.getAttribute('aria-selected') === 'true';
+  const previous = atlas ? [tab(0), ...rows].find(selected) : rows.find(expanded);
+  if (atlas && !previous) return 'panels';
   const links = [];
   try {
-    for (const row of rows) {
-      if (!row.isConnected) return 'panels';
-      if (!expanded(row)) row.click();
+    for (let i = 0; i < rows.length; i++) {
+      const row = atlas ? tab(i+1) : rows[i];
+      if (!row?.isConnected) return 'panels';
+      if (!(atlas ? selected(row) : expanded(row))) row.click();
       let href, panelFound=false;
-      for (let attempt = 0; attempt < 25; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 40));
-        const panel = row.nextElementSibling;
-        if (!expanded(row) || !panel?.matches('.end-round-details')) continue;
+      const deadline = Date.now()+2500;
+      // React often commits during the next microtask. Background timers may be throttled.
+      await Promise.resolve();
+      for (let attempt=0; attempt<60 && Date.now()<deadline; attempt++) {
+        if (attempt) await new Promise(resolve => setTimeout(resolve, 40));
+        const panel = atlas ? document.getElementById('ra-panel') : row.nextElementSibling;
+        if (atlas) {
+          if (!selected(row) || panel?.getAttribute('aria-labelledby') !== row.id) continue;
+        } else if (!expanded(row) || !panel?.matches('.end-round-details')) continue;
         panelFound=true;
         href = [...panel.querySelectorAll('a[href]')].map(a => a.href)
           .find(url => /^https:\/\/(?:www\.)?(?:metmuseum\.org\/art\/collection\/search\/\d+|clevelandart\.org\/art\/[\w.-]+)\/?(?:[?#].*)?$/.test(url));
@@ -34,8 +52,13 @@ async function collectLinks(expected) {
     }
     return new Set(links).size === 10 ? links : 'duplicates';
   } finally {
-    const current = rows.find(expanded);
-    if (current !== previous) (previous || current)?.click();
+    if (atlas) {
+      const original = document.getElementById(previous.id);
+      if (original && !selected(original)) original.click();
+    } else {
+      const current = rows.find(expanded);
+      if (current !== previous) (previous || current)?.click();
+    }
   }
 }
 
