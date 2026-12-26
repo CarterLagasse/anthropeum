@@ -29,8 +29,38 @@ def https(url):
     return parts.scheme == "https" and parts.hostname and not parts.username and not parts.password
 
 
+def validate_stats(record):
+    def bounded(value, low, high, types=(int,)):
+        return type(value) in types and low <= value <= high
+
+    def delta(value, maximum):
+        return value is None or bounded(value, -maximum, maximum)
+
+    require(delta(record["vsAverage"], 100000))
+    rounds = record["rounds"]
+    require(isinstance(rounds, list) and len(rounds) == 10)
+    for row in rounds:
+        require(isinstance(row, dict) and set(row) == {
+            "score", "locationScore", "timeScore", "distanceKm", "yearError", "guess", "vsAverage"
+        })
+        require(bounded(row["locationScore"], 0, 5000) and bounded(row["timeScore"], 0, 5000))
+        require(bounded(row["score"], 0, 10000) and row["score"] == row["locationScore"] + row["timeScore"])
+        require(bounded(row["distanceKm"], 0, 20100, (int, float)))
+        require(bounded(row["yearError"], 0, 10000000, (int, float)))
+        require(delta(row["vsAverage"], 10000))
+        guess = row["guess"]
+        require(isinstance(guess, dict) and set(guess) == {"lat", "lng", "year"})
+        require(bounded(guess["lat"], -90, 90, (int, float)))
+        require(bounded(guess["lng"], -180, 180, (int, float)))
+        require(bounded(guess["year"], -10000000, 10000000))
+
+
 def validate(record, day):
-    require(set(record) == {"date", "links"} and record["date"] == day.isoformat())
+    require(isinstance(record, dict) and record.get("date") == day.isoformat())
+    if set(record) == {"date", "links", "rounds", "vsAverage"}:
+        validate_stats(record)
+    else:
+        require(set(record) == {"date", "links"})
     links = record["links"]
     require(isinstance(links, list) and len(links) == 10)
     ids = []

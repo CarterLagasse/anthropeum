@@ -16,7 +16,7 @@ const links=Array.from({length:10},(_,i)=>'https://www.metmuseum.org/art/collect
 links[4]='https://www.clevelandart.org/art/1900.3';
 let ok=false,puts=0,archivePuts=0,remote=null,result=null,stale=false,race=false;
 const original='Anthropeum.com · Jan 1 2001\n'+'🟩'.repeat(10)+'\n70,000 · top 20% of players today';
-const file=text=>({ok:true,json:async()=>({content:Buffer.from(text).toString('base64')})});
+const file=text=>({ok:true,json:async()=>({sha:'original',content:Buffer.from(text).toString('base64')})});
 const context=vm.createContext({
   Date:LocalDate,atob,TextDecoder,document,window,innerWidth:1100,addEventListener(){},TextEncoder,btoa,
   MessageChannel,setTimeout,clearTimeout,localStorage:{getItem:()=> 'test-only'},
@@ -27,8 +27,7 @@ const context=vm.createContext({
       if(opts.method!=='PUT')return remote?file(JSON.stringify(remote)):{status:404};
       archivePuts++;
       const body=JSON.parse(opts.body);
-      assert.equal(body.sha,undefined);
-      assert.equal(remote,null);
+      assert.equal(body.sha,remote?'original':undefined);
       remote=JSON.parse(atob(body.content));
       return race?{status:409}:{ok:true};
     }
@@ -113,5 +112,42 @@ vm.runInContext(fs.readFileSync('museum_capture/dashboard.js','utf8'),context);
   assert.equal(archivePuts,2);
   assert.match(elements['museum-status'].textContent,/archived on GitHub/);
   assert.equal(alert.textContent,'');
+  elements['museum-status'].dataset.stats='3';
+  context.Event=Event;
+  input.dispatchEvent=event=>input[event.type]();
+  vm.runInContext('{'+fs.readFileSync('museum_capture/dashboard.js','utf8')+'}',context);
+  assert.equal(elements['score-save'].textContent,'Submit');
+  assert.equal(elements['score-save'].disabled,false);
+  race=false;
+  result={date:remote.date,score:70000,tiles:'GGGGGGGGGG',pct:21,links,vsAverage:200,
+    rounds:links.map((_,i)=>({score:7000,locationScore:3500,timeScore:3500,
+      distanceKm:22.5,yearError:77,guess:{lat:20,lng:-90,year:900+i},vsAverage:null}))};
+  await elements['capture-check'].click();
+  assert.equal(messages.at(-1).stats,true);
+  assert.match(elements['add-status'].textContent,/200 points above average.*Nothing saved/);
+  assert.equal(archivePuts,2);
+  await submit('');
+  assert.equal(puts,3);
+  assert.equal(archivePuts,3);
+  assert.equal(remote.rounds[9].guess.year,909);
+  assert.match(elements['museum-status'].textContent,/averages/);
+  result.rounds.forEach(r=>r.vsAverage=20);
+  await submit(original);
+  assert.equal(archivePuts,4);
+  await submit('');
+  assert.equal(archivePuts,4);
+  stale=false;
+  remote=null;
+  vm.runInContext('savedScores.clear()',context);
+  result.rounds[0].timeScore++;
+  await submit('');
+  assert.match(alert.textContent,/Nothing submitted/);
+  assert.equal(puts,3);
+  result.rounds[0].timeScore--;
+  await submit('');
+  assert.equal(puts,4);
+  assert.equal(archivePuts,5);
+  assert.equal(remote.vsAverage,200);
+  assert.equal(vm.runInContext("savedScores.get('2001-01-01').pct",context),21);
   console.log('Direct GitHub archive and score checks passed');
 })();

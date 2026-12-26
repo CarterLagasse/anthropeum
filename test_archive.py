@@ -23,6 +23,16 @@ class Archive(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
 
+    def test_round_data(self):
+        row = dict(score=8000, locationScore=4000, timeScore=4000, distanceKm=2.5,
+                   yearError=30, guess=dict(lat=-30.5, lng=150, year=-500), vsAverage=-100)
+        record = dict(example(DAY), rounds=[row]*10, vsAverage=None)
+        validate(record, DAY)
+        for change in [dict(score=1000), dict(locationScore=True), dict(distanceKm=-1),
+                       dict(guess=dict(lat=91, lng=0, year=0)), dict(title="unwanted")]:
+            with self.assertRaises(ValueError):
+                validate(dict(record, rounds=[dict(row, **change)] + [row]*9), DAY)
+
     def test_cutoff(self):
         self.assertEqual(latest(NOW), DAY)
         self.assertLess(latest(NOW - timedelta(seconds=1)), DAY)

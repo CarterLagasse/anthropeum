@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Anthropeum museum links",
-  "version": "2.3.0",
-  "description": "Read ten museum links from your completed Anthropeum scoreboard when you submit a score.",
+  "version": "3.0.0",
+  "description": "Read your score, round statistics, guesses and museum links from your completed Anthropeum scoreboard when you submit a score.",
   "permissions": [
     "scripting"
   ],

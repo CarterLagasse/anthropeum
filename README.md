@@ -11,7 +11,7 @@ Add new scores through the website, or push a day's result to the repo root as `
 [Browse the collection](https://carterlagasse.github.io/anthropeum/collection.html)
 from any device. Viewing released days requires no extension or account.
 GitHub stores the score and a separate collection/YYYY/YYYY-MM-DD.json
-record containing only the date and ten museum URLs in round order.
+record containing the date, ten museum URLs in round order and, from extension 3.0 onward, round statistics.
 These files are public immediately. The public site hides today's records until you choose
 **Show today's collection**. They appear automatically the next day in your
 browser's time zone. Download released links exports the visible dates.
@@ -31,27 +31,31 @@ browser's time zone. Download released links exports the visible dates.
 
 ### After playing
 
-Leave the completed daily scoreboard open. Paste the share text into the
-dashboard and click **Add score + archive**. If you see **Add score** alone,
-the extension is not connected or the date is outside today in local time.
+Leave today's completed scoreboard open in the same browser profile. On the
+dashboard, leave the score box blank and choose **Submit**. **Check capture
+without saving** verifies the live capture without a token or GitHub writes.
+Pasting a share card still works. Past dates never trigger capture.
 
-After a successful score submission the dashboard checks GitHub for that date.
-If the link file is absent, the extension matches the total and ten tile colors,
-opens the completed round panels, reads the museum links and returns them to
-the dashboard. The original expanded row is restored. The extension makes no
-requests to game data directories. The dashboard checks the URLs and uploads
-a complete record to GitHub. Wait for the museum upload confirmation.
+Version 3.0 reads only the game's completed record for today's local date
+(`anthropeum:played:v2:YYYY-MM-DD`), verifies all ten totals against the
+open scoreboard and reads the original museum links in order. It opens
+the Atlas overview and expands stats automatically, then restores the
+previous selection. It uses no extension cache or direct game data requests.
 
-Scores and links are separate writes. If capture or upload fails, keep the
-scoreboard open and paste the same share text again today. **Retry archive only**
-will leave your score unchanged. Existing files are never overwritten.
-A red dashboard alert distinguishes a missing or mismatched scoreboard,
-unreadable round details, missing or duplicate links, extension errors and
-GitHub failures. A layout warning means capture failed and the site may
-have changed. These checks run during capture, not as a background monitor.
-The warning contains no artifact details. No link cache or offline upload queue is kept. Past scores do not trigger capture.
-The game does not expose a separate date in each round, so use the matching
-daily result. GitHub Actions cannot access your browser tabs.
+Each `rounds[i]` corresponds to `links[i]`. It stores score, locationScore,
+timeScore, distanceKm, yearError, and guess (lat, lng and year). These are
+your public game guesses. The year is the start of the game's 250-year
+window. The miss is the game's own error relative to the object's range.
+Daily and round vsAverage values are signed point differences from the
+displayed player averages at capture. Missing comparisons are null.
+Older scoreboard layouts may lack comparisons. Automatic submission needs
+a displayed top percentage or an already saved score with a percentile.
+
+Scores and archives are separate writes. Submit again today to retry an
+incomplete archive. A matching links-only record can gain statistics using
+its GitHub revision. Existing scores and complete archives stay unchanged.
+Retries preserve the original percentile even if the live ranking shifts.
+A red alert reports capture or upload failures without listing artifacts.
 
 ### Publication
 

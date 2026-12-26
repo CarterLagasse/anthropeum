@@ -2,8 +2,13 @@
 const statusLine = document.getElementById('museum-status');
 if (statusLine && statusLine.dataset.capture === '2') {
   statusLine.dataset.connected = 'true';
-  statusLine.textContent = "Today's links upload directly to GitHub. Leave your completed scoreboard open.";
-  document.getElementById('score-save').textContent = 'Add score + archive';
+  const stats = statusLine.dataset.stats === '3';
+  if (stats) statusLine.dataset.auto = 'true';
+  statusLine.textContent = stats
+    ? "Leave the box empty and submit with today's scoreboard open. Round scores and map guesses will be public on GitHub."
+    : "Today's links upload directly to GitHub. Leave your completed scoreboard open.";
+  if (stats) document.getElementById('score-input').dispatchEvent(new Event('input'));
+  else document.getElementById('score-save').textContent = 'Add score + archive';
   window.addEventListener('message', async event => {
     if (event.source !== window || event.data?.type !== 'anthropeum-capture') return;
     const port = event.ports[0];
@@ -11,7 +16,7 @@ if (statusLine && statusLine.dataset.capture === '2') {
     document.getElementById('capture-detail')?.remove();
     try {
       const {date, score, tiles} = event.data;
-      const result = await chrome.runtime.sendMessage({type:'archive-score', date, score, tiles});
+      const result = await chrome.runtime.sendMessage({type:'archive-score', date, score, tiles, ...(stats ? {stats:true} : {})});
       // Older dashboard releases accept only string error codes.
       if (result?.code === 'links' && !statusLine.dataset.roundErrors) {
         const detail = document.createElement('p');

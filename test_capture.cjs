@@ -80,6 +80,33 @@ vm.runInNewContext(source,context);
   active=displayed=6;
   assert.deepEqual(Array.from(await context.collectLinks(game)),atlasLinks);
   assert.equal(active,6);
+  let statsOpen=false;
+  const statsToggle={getAttribute:()=>String(statsOpen),click(){statsOpen=!statsOpen}};
+  const played={dayId:game.date,results:atlasLinks.map((_,i)=>({
+    totalScore:7000,timeScore:3000,geoScore:4000,yearError:i,distanceKm:12.4,
+    guess:{lat:1.25,lng:-40,year:-100+i},artifact:{title:'excluded'}
+  }))};
+  context.localStorage={getItem:key=>key==='anthropeum:played:v2:'+game.date?JSON.stringify(played):null};
+  context.document.querySelector=sel=>({
+    '.ra-dist-line':{textContent:'You placed in the top 12%.'},
+    '.pr-toggle':statsToggle,'.pr-lede':{textContent:'against an average day of 71,200.'}
+  })[sel];
+  context.document.querySelectorAll=sel=>sel==='#pr-list .pr-row' && statsOpen ?
+    atlasLinks.map((_,i)=>({querySelector:k=>({textContent:k==='.pr-score'?'7,000':
+      'against the average: '+['+100','\u22121,200','\u00b10'][i%3]})})):[];
+  const captured=await context.archiveScore({date:game.date,stats:true});
+  assert.equal(captured.pct,12);
+  assert.equal(captured.vsAverage,-1200);
+  assert.equal(captured.rounds[1].vsAverage,-1200);
+  assert.equal(captured.rounds[0].vsAverage,100);
+  assert.equal(captured.rounds[9].guess.year,-91);
+  assert.equal(captured.rounds[0].locationScore,4000);
+  assert.equal(captured.rounds[0].timeScore,3000);
+  assert.equal(captured.rounds[0].artifact,undefined);
+  assert.equal(statsOpen,false);
+  assert.equal(active,6);
+  played.results[0].totalScore++;
+  assert.equal(await context.archiveScore({...game,stats:true}),'stats');
   let moreOpen=false, toggles=0;
   const more={
     isConnected:true,
