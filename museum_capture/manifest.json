@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Anthropeum museum links",
+  "version": "1.1.0",
+  "description": "Collect museum links from your completed scoreboard and open a local archive.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_title": "Save completed museum links or open archive"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "https://anthropeum.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://carterlagasse.github.io/anthropeum/",
+        "https://carterlagasse.github.io/anthropeum/index.html",
+        "file:///*/anthropeum/index.html"
+      ],
+      "js": [
+        "dashboard.js"
+      ]
+    }
+  ]
+}
