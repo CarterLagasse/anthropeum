@@ -11,5 +11,138 @@
     "https://www.metmuseum.org/art/collection/search/465203",
     "https://www.metmuseum.org/art/collection/search/322362",
     "https://www.metmuseum.org/art/collection/search/58936"
+  ],
+  "vsAverage": 5147,
+  "rounds": [
+    {
+      "score": 6976,
+      "locationScore": 3453,
+      "timeScore": 3523,
+      "distanceKm": 740.1718878122368,
+      "yearError": 350,
+      "guess": {
+        "lat": 30.052139811767603,
+        "lng": 31.414458934475306,
+        "year": -1375
+      },
+      "vsAverage": 1248
+    },
+    {
+      "score": 9470,
+      "locationScore": 4714,
+      "timeScore": 4756,
+      "distanceKm": 117.84822933858183,
+      "yearError": 50,
+      "guess": {
+        "lat": 31.919264843241905,
+        "lng": 34.98642809589887,
+        "year": 1250
+      },
+      "vsAverage": 2707
+    },
+    {
+      "score": 6363,
+      "locationScore": 5000,
+      "timeScore": 1363,
+      "distanceKm": 0,
+      "yearError": 1300,
+      "guess": {
+        "lat": 39.246787590245305,
+        "lng": 20.8514490759286,
+        "year": -250
+      },
+      "vsAverage": -621
+    },
+    {
+      "score": 2645,
+      "locationScore": 37,
+      "timeScore": 2608,
+      "distanceKm": 9828.540246294024,
+      "yearError": 651,
+      "guess": {
+        "lat": -12.132089778329714,
+        "lng": -76.97739314757133,
+        "year": 1250
+      },
+      "vsAverage": -3109
+    },
+    {
+      "score": 7458,
+      "locationScore": 5000,
+      "timeScore": 2458,
+      "distanceKm": 0,
+      "yearError": 710,
+      "guess": {
+        "lat": 30.028597863118847,
+        "lng": 31.1554686862591,
+        "year": -2250
+      },
+      "vsAverage": -1044
+    },
+    {
+      "score": 9660,
+      "locationScore": 4660,
+      "timeScore": 5000,
+      "distanceKm": 140.80242084579677,
+      "yearError": 0,
+      "guess": {
+        "lat": 31.241496851615864,
+        "lng": 74.81149773742513,
+        "year": 1625
+      },
+      "vsAverage": 1715
+    },
+    {
+      "score": 9905,
+      "locationScore": 4905,
+      "timeScore": 5000,
+      "distanceKm": 38.50489524647528,
+      "yearError": 0,
+      "guess": {
+        "lat": 19.175261040703802,
+        "lng": -97.71662382688964,
+        "year": 875
+      },
+      "vsAverage": 3367
+    },
+    {
+      "score": 4677,
+      "locationScore": 2243,
+      "timeScore": 2434,
+      "distanceKm": 1603.4544040593378,
+      "yearError": 720,
+      "guess": {
+        "lat": 33.27067157309966,
+        "lng": 35.782249723566,
+        "year": 1125
+      },
+      "vsAverage": -1165
+    },
+    {
+      "score": 7952,
+      "locationScore": 3369,
+      "timeScore": 4583,
+      "distanceKm": 789.7934242897536,
+      "yearError": 87,
+      "guess": {
+        "lat": 37.43822263272958,
+        "lng": 34.637663510646405,
+        "year": -125
+      },
+      "vsAverage": 1394
+    },
+    {
+      "score": 5014,
+      "locationScore": 4208,
+      "timeScore": 806,
+      "distanceKm": 344.9566205360675,
+      "yearError": 1825,
+      "guess": {
+        "lat": 31.115520219227506,
+        "lng": 119.8290562441855,
+        "year": 1125
+      },
+      "vsAverage": 655
+    }
   ]
 }
