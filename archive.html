@@ -58,8 +58,8 @@ nav .pill.active{border-color:var(--accent);font-weight:600}
 .study-grid details{border-top:1px solid var(--rule);margin:0}
 .study-grid summary{list-style:none;display:flex;gap:10px;align-items:center;padding:12px 0;color:var(--ink);font-size:14px}
 .study-grid summary::-webkit-details-marker{display:none}
-.study-grid summary:after{content:'+';color:var(--accent);font-size:18px}
-.study-grid details[open] summary:after{content:'&#8722;'}
+.study-grid summary:after{content:'+';color:var(--accent);font-size:18px;flex:0 0 24px;text-align:center}
+.study-grid details[open] summary:after{content:'−'}
 .study-grid summary strong{flex:1;font-weight:500}
 .study-grid summary small{margin-top:3px;font-size:12px}
 .study-grid .examples{background:var(--bg);padding:0 12px;border-radius:8px;margin-bottom:12px}
@@ -97,7 +97,7 @@ nav .pill.active{border-color:var(--accent);font-weight:600}
 <div id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" title="Reset zoom" aria-label="Reset zoom">&#8634;</button></div><small id="tip"></small></div>
 <aside><div class="line"><h3 id="scope">All locations</h3><button id="clear">Clear</button></div><div id="rank"></div><small id="coverage"></small></aside></div>
 <div class="line"><small id="legend"></small><small>Click regions to filter &middot; Scroll or pinch to zoom</small></div>
-<details><summary>How locations and scores are assigned</summary><p>Solid dots use museum country labels. Rings use inferred countries or approximate cultural areas. All positions represent groups, not exact findspots. Locations with no reliable match stay in the tables. Broad cultures are never assigned to a single modern country. Country mode omits these areas from the map. For example, a French object appears under France in country mode and Western Europe in region mode. Each object counts once per view. Geographic filters use the same representative points as pins.</p><p>Blind spots rank total location points lost, combining frequency and accuracy. Unexplored means no mapped record in the current filters. Geographic labels and borders use <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Averages exclude missing scores.</p></details>
+<details><summary>How locations are assigned</summary><p>Solid dots show countries listed by the museum. Rings show inferred countries or broader cultural areas. All pins are approximate. Borders come from <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p></details>
 </section>
 <div class="tabs" id="views"></div>
 <section id="panel"></section>

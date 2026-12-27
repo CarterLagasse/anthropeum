@@ -526,7 +526,7 @@ function studyMisses(rows,place){
 function drawStudy(rows){
   const scored=rows.filter(r=>Number.isFinite(r.score));
   $('study-content').innerHTML='<div class="study-intro"><strong>'+scored.length+' scored '+
-    (scored.length===1?'artifact':'artifacts')+'</strong> · Select any row to review the museum records. Repeated misses need at least two examples.</div>'+
+    (scored.length===1?'artifact':'artifacts')+'</strong> · Click <strong>+</strong> to see artifact examples and your scores.</div>'+
     '<div class="study-grid">'+studyRanking(scored,true)+studyRanking(scored,false)+studyMisses(scored,true)+studyMisses(scored,false)+'</div>'+
     '<details><summary>How these comparisons work</summary><p>Location comparisons use modern borders around your pin and the country assigned from museum metadata, including inferred countries. Pins off land and objects assigned only to a cultural region are excluded from country pairs.</p>'+
     '<p>Period comparisons use the midpoint of the museum date range and the midpoint of your 250-year guess. Only recorded date misses count. The period boundaries are 3000 BCE, 500 BCE, 500 CE, 1500, 1800 and 1900.</p></details>';
