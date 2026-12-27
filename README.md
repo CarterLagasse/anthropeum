@@ -82,3 +82,29 @@ python -m http.server 8000 --bind 127.0.0.1 and open
 http://127.0.0.1:8000/collection.html. The loopback preview includes today's
 real links automatically. A file opened directly reads the GitHub copy.
 Use collection.html#preview for fictional data.
+
+### Archive analytics
+
+Open archive.html from a local HTTP server or GitHub Pages. Score and Archive
+share the same repository. The gallery remains available through Browse gallery.
+The archive reads all visible dates from collection/dates.json. On loopback
+today is included automatically. On the public site it requires a reveal.
+
+Scroll or pinch to zoom around the pointer and drag to pan. Map controls also support keyboard zoom.
+Score colors change at 30%, 60% and 90% of the maximum for each metric.
+The two timeline handles filter by museum date midpoint. Click a region or
+country to inspect its rounds. Clear removes the map selection. Reset filters
+also clears the date and category filters. Blind spots rank cumulative location
+points lost. Game date opens My guesses. Select an artifact to isolate the line from the saved pin to its approximate museum-based origin. Distances are the game's recorded errors.
+
+Museum metadata is looked up in memory through The Met Collection API.
+If the museum cannot supply details, the round keeps its score and link.
+Links-only days contribute to frequencies but have no score. Culture labels
+and medium groupings use approximate rules in archive.js. Guessed countries
+use point-in-polygon tests against modern borders. The time comparison uses
+the midpoint of the game's 250-year window. Neither comparison changes scores.
+
+world.js contains simplified public-domain Natural Earth 1:50m country
+boundaries, label points and subregions from
+https://github.com/nvkelso/natural-earth-vector/tree/master/geojson.
+Run node test_analytics.cjs for the geographic and scoring tests.

@@ -11,15 +11,15 @@
 /* Layout idea: a museum scorebook. Summary first, then the trend, then the tiles, then every game. */
 :root {
   color-scheme: light;
-  --page: #f1f2ef;
-  --surface: #fbfbf9;
+  --page: #f1f6fa;
+  --surface: #fcfdff;
   --ink: #1d2124;
   --ink-2: #51575a;
   --muted: #72787a;
-  --hair: #dfe1dc;
+  --hair: #dae5ef;
   --axis: #bfc3bd;
-  --accent: #5a4689;
-  --accent-wash: #ebe7f3;
+  --accent: #226899;
+  --accent-wash: #e0f1ff;
   --good: #1b6b35;
   --bad: #a23232;
   --tile-b: #2f74c0;
@@ -32,15 +32,15 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #101214;
-    --surface: #181b1e;
+    --page: #10161c;
+    --surface: #17212a;
     --ink: #eff0ec;
     --ink-2: #c1c4bd;
     --muted: #92979a;
     --hair: #2b2f33;
     --axis: #40464a;
-    --accent: #b3a1e6;
-    --accent-wash: #2b2740;
+    --accent: #91ceff;
+    --accent-wash: #183952;
     --good: #55c27a;
     --bad: #ec8080;
     --tile-b: #4a90dc;
@@ -51,15 +51,15 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #101214;
-  --surface: #181b1e;
+  --page: #10161c;
+  --surface: #17212a;
   --ink: #eff0ec;
   --ink-2: #c1c4bd;
   --muted: #92979a;
   --hair: #2b2f33;
   --axis: #40464a;
-  --accent: #b3a1e6;
-  --accent-wash: #2b2740;
+  --accent: #91ceff;
+  --accent-wash: #183952;
   --good: #55c27a;
   --bad: #ec8080;
   --tile-b: #4a90dc;
@@ -157,6 +157,11 @@ footer a { color: inherit; }
   h1 { font-size: 30px; }
   .kpi .value { font-size: 24px; }
 }
+[data-game]{cursor:pointer}
+.card[data-game]:hover,.card[data-game]:focus-visible{border-color:var(--accent)}
+tr[data-game]:hover,tr[data-game]:focus-visible{background:var(--accent-wash)}
+tr[data-game] .archived-date,.card[data-game] .eyebrow{color:var(--accent)}
+tr[data-game] .archived-date::after,.card[data-game] .eyebrow::after{content:' \2197';font-size:.9em}
 </style>
 </head>
 <body>
@@ -166,7 +171,7 @@ footer a { color: inherit; }
       <h1>Anthropeum Scores</h1>
       <p class="lede" id="lede"></p>
     </div>
-    <div><div class="stamp" id="stamp"></div><a href="collection.html">Browse collection &rarr;</a></div>
+    <div><div class="stamp" id="stamp"></div><nav aria-label="Main" style="display:flex;gap:8px;margin-top:8px"><strong class="chip" aria-current="page" style="background:var(--accent-wash);color:var(--accent)">Scores</strong><a class="chip" style="text-decoration:none" href="archive.html">Archive</a><a class="chip" style="text-decoration:none" href="archive.html#study">Study</a></nav></div>
   </header>
 
   <div class="controls" role="group" aria-label="Choose which games to show">
@@ -347,6 +352,30 @@ const hideTip = () => { tip.style.display = 'none'; };
 const gameTip = g => '<strong>' + esc(longLabel(g.date)) + '</strong><br>' + tileRow(g.tiles) + '<br>' + fmt(g.score) + ' · top ' + g.pct + '%' +
   (g.avgScore !== null ? '<br>7-game average: ' + fmt(g.avgScore) : '');
 
+const archivedDays = new Set();
+function gameAttrs(g, keyboard=true) {
+  if (!archivedDays.has(g.date)) return '';
+  return ' data-game="'+g.date+'"'+(keyboard?' role="link" tabindex="0" title="Open game in Archive"':'');
+}
+function openGame(date) {
+  if (archivedDays.has(date)) location.assign('archive.html?date='+date);
+}
+async function linkArchivedGames() {
+  const path='collection/dates.json';
+  const sources=location.protocol==='file:' || location.hostname==='carterlagasse.github.io'
+    ? ['https://raw.githubusercontent.com/CarterLagasse/anthropeum/main/'+path,path] : [path];
+  for(const url of sources){
+    try {
+      const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if(!response.ok)continue;
+      const dates=await response.json();
+      if(!Array.isArray(dates))continue;
+      for(const date of dates)if(/^\d{4}-\d\d-\d\d$/.test(date)&&date<=todayISO())archivedDays.add(date);
+      break;
+    }catch{ /* Scores remain available if the index is offline. */ }
+  }
+  if(archivedDays.size)drawAll();
+}
 function attachHover(el, marks, onChange) {
   // marks: [{x, y, game}] in SVG units. Pointer finds the nearest; arrow keys step through.
   const svg = el.querySelector('svg');
@@ -360,9 +389,10 @@ function attachHover(el, marks, onChange) {
     const r = svg.getBoundingClientRect();
     const px = cx === undefined ? r.left + m.x / vb.width * r.width : cx;
     const py = cy === undefined ? r.top + m.y / vb.height * r.height : cy;
+    svg.style.cursor=archivedDays.has(m.game.date)?'pointer':'';
     showTip(gameTip(m.game), px, py);
   }
-  svg.addEventListener('pointermove', e => {
+  function nearest(e) {
     const r = svg.getBoundingClientRect();
     const px = (e.clientX - r.left) / r.width * vb.width, py = (e.clientY - r.top) / r.height * vb.height;
     let best = 0, bd = Infinity;
@@ -370,10 +400,13 @@ function attachHover(el, marks, onChange) {
       const d = el.dataset.hover === 'xy' ? (m.x - px) ** 2 + (m.y - py) ** 2 : Math.abs(m.x - px);
       if (d < bd) { bd = d; best = i; }
     });
-    pick(best, e.clientX, e.clientY);
-  });
+    return best;
+  }
+  svg.addEventListener('pointermove',e=>pick(nearest(e),e.clientX,e.clientY));
+  svg.addEventListener('click',e=>openGame(marks[nearest(e)].game.date));
   svg.addEventListener('pointerleave', () => { if (marker) marker.setAttribute('visibility', 'hidden'); hideTip(); });
   el.onkeydown = e => {
+    if (e.key==='Enter' && idx>=0) return openGame(marks[idx].game.date);
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
     const start = idx < 0 ? marks.length : idx;
@@ -508,7 +541,7 @@ function drawWall() {
       lastLabelX = x;
     }
     [...g.tiles].forEach((c, r) => {
-      s += '<g data-d="' + d + '"><rect x="' + x + '" y="' + (top + r * step) + '" width="' + cell + '" height="' + cell + '" rx="2" fill="var(--tile-' + c.toLowerCase() + ')"/>';
+      s += '<g'+gameAttrs(g,false)+' data-d="' + d + '"><rect x="' + x + '" y="' + (top + r * step) + '" width="' + cell + '" height="' + cell + '" rx="2" fill="var(--tile-' + c.toLowerCase() + ')"/>';
       s += '</g>';
     });
   }
@@ -571,6 +604,13 @@ function drawMix() {
 
 function drawSummary() {
   const last = GAMES[GAMES.length - 1];
+  if(archivedDays.has(last.date)){
+    const card=$('latest');
+    card.dataset.game=last.date;
+    card.setAttribute('role','link');
+    card.tabIndex=0;
+    card.title='Open game in Archive';
+  }
   const rank = [...GAMES].sort((a, b) => b.score - a.score).indexOf(last) + 1;
   const diff = last.score - mean(GAMES.map(g => g.score));
   $('latest').innerHTML = '<div class="eyebrow">Latest game · ' + esc(longLabel(last.date)) + '</div><div class="big">' + fmt(last.score) + '</div>' +
@@ -598,7 +638,7 @@ function drawSummary() {
     ['Games with no red', redFree + ' of ' + view.length, Math.round(redFree / view.length * 100) + '%'],
     ['Blues per game', mean(view.map(g => g.count('B'))).toFixed(1), 'Rounds of 9,000+'],
   ];
-  $('kpis').innerHTML = items.map(k => '<div class="card kpi"><div class="eyebrow">' + k[0] + '</div><div class="value">' + k[1] + '</div><div class="sub">' + k[2] + '</div></div>').join('');
+  $('kpis').innerHTML = items.map(k => '<div class="card kpi"'+(k[0]==='Best score'?gameAttrs(best):'')+'><div class="eyebrow">' + k[0] + '</div><div class="value">' + k[1] + '</div><div class="sub">' + k[2] + '</div></div>').join('');
 
   const l14 = GAMES.slice(-14), p14 = GAMES.slice(-28, -14);
   if (p14.length === 14) {
@@ -616,7 +656,7 @@ function drawTables() {
     groups.map(({ k, g }) => '<tr><td>' + MONTHS[+k.slice(5) - 1] + ' ' + k.slice(0, 4) + '</td><td class="n">' + g.length + '</td><td class="n">' + fmt(mean(g.map(x => x.score))) + '</td><td class="n">' + fmt(Math.max(...g.map(x => x.score))) + '</td><td class="n">' + fmt(Math.min(...g.map(x => x.score))) + '</td><td class="n">Top ' + Math.round(mean(g.map(x => x.pct))) + '%</td></tr>').join('') + '</tbody>';
   const top = [...GAMES].sort((a, b) => b.score - a.score).slice(0, 5);
   $('t-bests').innerHTML = '<thead><tr><th class="n">#</th><th>Date</th><th>Tiles</th><th class="n">Score</th><th class="n">Finish</th></tr></thead><tbody>' +
-    top.map((g, i) => '<tr><td class="n">' + (i + 1) + '</td><td>' + displayDate(g.date) + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td></tr>').join('') + '</tbody>';
+    top.map((g, i) => '<tr'+gameAttrs(g)+'><td class="n">' + (i + 1) + '</td><td class="archived-date">' + displayDate(g.date) + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td></tr>').join('') + '</tbody>';
   drawLog();
 }
 
@@ -634,7 +674,7 @@ function drawLog() {
   $('t-log').innerHTML = '<thead><tr>' + cols.map(c => '<th class="' + c[2] + '"' + (logSort.key === c[0] ? ' aria-sort="' + sortName + '"' : '') + '><button data-k="' + c[0] + '">' + c[1] + (logSort.key === c[0] ? (logSort.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>').join('') + '</tr></thead><tbody>' +
     rows.map(g => {
       const v = Math.round(g.vsTypical);
-      return '<tr><td>' + esc(longLabel(g.date)) + (g.score === bestScore ? '<span class="pill">Best</span>' : '') + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td><td class="n">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '</td></tr>';
+      return '<tr'+gameAttrs(g)+'><td class="archived-date">' + esc(longLabel(g.date)) + (g.score === bestScore ? '<span class="pill">Best</span>' : '') + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td><td class="n">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '</td></tr>';
     }).join('') + '</tbody>';
   $('t-log').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.k;
@@ -1074,6 +1114,13 @@ $('foot').innerHTML = 'Update with <code>python build_dashboard.py</code> · <a 
 
 drawRanges();
 drawAll();
+if(typeof location!=='undefined'){
+  document.addEventListener('click',e=>openGame(e.target.closest('[data-game]')?.dataset.game));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter')openGame(e.target.closest('[data-game]')?.dataset.game);
+  });
+  linkArchivedGames();
+}
 let resizeTimer;
 let lastWidth = innerWidth;
 addEventListener('resize', () => {
