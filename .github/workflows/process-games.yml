@@ -1,0 +1,49 @@
+name: Process games
+on:
+  push:
+    branches: [main]
+    paths:
+      - '[0-9]*_[0-9]*'
+      - 'scripts/import_cards.py'
+      - 'data/games/**'
+      - 'scripts/build_indexes.py'
+      - 'scripts/validate_data.py'
+      - '.github/workflows/process-games.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 12 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: process-games
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Validate all games and publish indexes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout --detach FETCH_HEAD
+            python -B scripts/import_cards.py
+            python -B -m unittest discover -s tests
+            python -B scripts/build_indexes.py
+            git add data/games data/generated/scores.json data/generated/dates.json
+            git add -u -- .
+            git diff --cached --quiet && exit 0
+            git commit -qm "Refresh game indexes"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1

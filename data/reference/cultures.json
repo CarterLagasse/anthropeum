@@ -1,0 +1,109 @@
+{
+  "aliases": {
+    "usa": "United States of America",
+    "united states": "United States of America",
+    "england": "United Kingdom",
+    "scotland": "United Kingdom",
+    "wales": "United Kingdom",
+    "britain": "United Kingdom",
+    "turkey": "Turkey"
+  },
+  "common": {
+    "chinese": "China",
+    "japanese": "Japan",
+    "egyptian": "Egypt",
+    "french": "France",
+    "italian": "Italy",
+    "german": "Germany"
+  },
+  "areas": [
+    {
+      "pattern": "byzantin|eastern roman",
+      "region": "Eastern Mediterranean",
+      "point": [
+        30,
+        39
+      ]
+    },
+    {
+      "pattern": "frankish|gaul",
+      "region": "Western Europe",
+      "point": [
+        5,
+        48
+      ]
+    },
+    {
+      "pattern": "greek|hellenistic",
+      "region": "Aegean",
+      "point": [
+        24,
+        38
+      ]
+    },
+    {
+      "pattern": "roman|etruscan",
+      "region": "Mediterranean",
+      "point": [
+        15,
+        41
+      ]
+    },
+    {
+      "pattern": "mesopotami|assyrian|babylon",
+      "region": "Mesopotamia",
+      "point": [
+        44,
+        34
+      ]
+    },
+    {
+      "pattern": "persian|parthian",
+      "region": "Iranian plateau",
+      "point": [
+        54,
+        33
+      ]
+    },
+    {
+      "pattern": "maya|aztec|mesoameric",
+      "region": "Mesoamerica",
+      "point": [
+        -92,
+        17
+      ]
+    },
+    {
+      "pattern": "andean|inca",
+      "region": "Andes",
+      "point": [
+        -74,
+        -13
+      ]
+    },
+    {
+      "pattern": "korea",
+      "region": "Korean Peninsula",
+      "point": [
+        127,
+        38
+      ]
+    },
+    {
+      "pattern": "south asia|indian",
+      "region": "Southern Asia",
+      "point": [
+        78,
+        22
+      ]
+    },
+    {
+      "pattern": "west africa",
+      "region": "Western Africa",
+      "point": [
+        -2,
+        11
+      ]
+    }
+  ]
+}

@@ -1,0 +1,800 @@
+[
+  {
+    "date": "2026-08-13",
+    "score": 64497,
+    "tiles": "YYGGYGYBYG",
+    "pct": 63
+  },
+  {
+    "date": "2026-08-14",
+    "score": 66309,
+    "tiles": "YYBBGYGBGY",
+    "pct": 45
+  },
+  {
+    "date": "2026-08-15",
+    "score": 48569,
+    "tiles": "GGYYGYRRYG",
+    "pct": 87
+  },
+  {
+    "date": "2026-08-16",
+    "score": 75078,
+    "tiles": "GYYGGGGYGB",
+    "pct": 28
+  },
+  {
+    "date": "2026-08-17",
+    "score": 56316,
+    "tiles": "YRYYBYGYYB",
+    "pct": 82
+  },
+  {
+    "date": "2026-08-18",
+    "score": 50037,
+    "tiles": "YYYYGBYRYY",
+    "pct": 81
+  },
+  {
+    "date": "2026-08-20",
+    "score": 64181,
+    "tiles": "GYGGGRYBGG",
+    "pct": 73
+  },
+  {
+    "date": "2026-08-21",
+    "score": 59541,
+    "tiles": "YGGYYBYGYY",
+    "pct": 74
+  },
+  {
+    "date": "2026-08-22",
+    "score": 57891,
+    "tiles": "RRYGYYBGGG",
+    "pct": 50
+  },
+  {
+    "date": "2026-08-23",
+    "score": 67070,
+    "tiles": "BGYYYYGGBY",
+    "pct": 62
+  },
+  {
+    "date": "2026-08-24",
+    "score": 54082,
+    "tiles": "GYYGGGYYYY",
+    "pct": 66
+  },
+  {
+    "date": "2026-08-25",
+    "score": 49359,
+    "tiles": "YGGGRYYYRY",
+    "pct": 75
+  },
+  {
+    "date": "2026-08-26",
+    "score": 69883,
+    "tiles": "GGYBBGGYYY",
+    "pct": 37
+  },
+  {
+    "date": "2026-08-27",
+    "score": 46314,
+    "tiles": "YGRYRGYYGR",
+    "pct": 75
+  },
+  {
+    "date": "2026-08-29",
+    "score": 70427,
+    "tiles": "GRBGYGYGBG",
+    "pct": 41
+  },
+  {
+    "date": "2026-08-30",
+    "score": 39248,
+    "tiles": "RGRRYYBRYR",
+    "pct": 92
+  },
+  {
+    "date": "2026-08-31",
+    "score": 75763,
+    "tiles": "BBBGGYBGYY",
+    "pct": 19
+  },
+  {
+    "date": "2026-09-01",
+    "score": 66013,
+    "tiles": "GYYGBYYYGB",
+    "pct": 42
+  },
+  {
+    "date": "2026-09-02",
+    "score": 57221,
+    "tiles": "GYRRBGYGGY",
+    "pct": 71
+  },
+  {
+    "date": "2026-09-03",
+    "score": 69801,
+    "tiles": "YYBRGBGGGG",
+    "pct": 53
+  },
+  {
+    "date": "2026-09-04",
+    "score": 74700,
+    "tiles": "BBYGYYBGYG",
+    "pct": 47
+  },
+  {
+    "date": "2026-09-05",
+    "score": 75404,
+    "tiles": "BBGGGBGRYG",
+    "pct": 24
+  },
+  {
+    "date": "2026-09-06",
+    "score": 60210,
+    "tiles": "YBGGYYGGYR",
+    "pct": 68
+  },
+  {
+    "date": "2026-09-07",
+    "score": 66528,
+    "tiles": "GGGYGYBBGR",
+    "pct": 39
+  },
+  {
+    "date": "2026-09-08",
+    "score": 61073,
+    "tiles": "BYYYYRGYBB",
+    "pct": 63
+  },
+  {
+    "date": "2026-09-09",
+    "score": 64901,
+    "tiles": "GRGYGBYYGB",
+    "pct": 63
+  },
+  {
+    "date": "2026-09-10",
+    "score": 66608,
+    "tiles": "GRYGGGYBBY",
+    "pct": 45
+  },
+  {
+    "date": "2026-09-11",
+    "score": 68150,
+    "tiles": "GRYGGBBYBY",
+    "pct": 25
+  },
+  {
+    "date": "2026-09-12",
+    "score": 66405,
+    "tiles": "GGYYGYBGGR",
+    "pct": 49
+  },
+  {
+    "date": "2026-09-13",
+    "score": 78080,
+    "tiles": "BBRGBBGGGB",
+    "pct": 18
+  },
+  {
+    "date": "2026-09-14",
+    "score": 66024,
+    "tiles": "GBYYGYYBRB",
+    "pct": 61
+  },
+  {
+    "date": "2026-09-15",
+    "score": 61856,
+    "tiles": "GGGYYYBYYY",
+    "pct": 65
+  },
+  {
+    "date": "2026-09-16",
+    "score": 63514,
+    "tiles": "GBYBGBYRYG",
+    "pct": 58
+  },
+  {
+    "date": "2026-09-17",
+    "score": 63646,
+    "tiles": "RGGGYYBYYB",
+    "pct": 53
+  },
+  {
+    "date": "2026-09-18",
+    "score": 60865,
+    "tiles": "YGYGYGGYGG",
+    "pct": 81
+  },
+  {
+    "date": "2026-09-19",
+    "score": 55950,
+    "tiles": "RYRBYGYGYG",
+    "pct": 72
+  },
+  {
+    "date": "2026-09-20",
+    "score": 72557,
+    "tiles": "GGYGGBGYGY",
+    "pct": 32
+  },
+  {
+    "date": "2026-09-21",
+    "score": 70570,
+    "tiles": "GBGBYGGYYY",
+    "pct": 47
+  },
+  {
+    "date": "2026-09-22",
+    "score": 70754,
+    "tiles": "GBRYBGGGYG",
+    "pct": 43
+  },
+  {
+    "date": "2026-09-23",
+    "score": 63964,
+    "tiles": "GYYRYGGBGB",
+    "pct": 51
+  },
+  {
+    "date": "2026-09-24",
+    "score": 64040,
+    "tiles": "GRGGYGBGYR",
+    "pct": 36
+  },
+  {
+    "date": "2026-09-25",
+    "score": 55964,
+    "tiles": "YYYGYYRGBG",
+    "pct": 61
+  },
+  {
+    "date": "2026-09-26",
+    "score": 63084,
+    "tiles": "BGGGGYYGRY",
+    "pct": 27
+  },
+  {
+    "date": "2026-09-27",
+    "score": 70821,
+    "tiles": "GBYGYRBBBY",
+    "pct": 47
+  },
+  {
+    "date": "2026-09-28",
+    "score": 56855,
+    "tiles": "YBYYYYGGYY",
+    "pct": 80
+  },
+  {
+    "date": "2026-09-29",
+    "score": 72133,
+    "tiles": "YBGGYBYBBY",
+    "pct": 44
+  },
+  {
+    "date": "2026-09-30",
+    "score": 73804,
+    "tiles": "YBYBYGGBYB",
+    "pct": 38
+  },
+  {
+    "date": "2026-10-01",
+    "score": 66805,
+    "tiles": "YGYYGYGGYB",
+    "pct": 39
+  },
+  {
+    "date": "2026-10-02",
+    "score": 71524,
+    "tiles": "GBBGYGGGYY",
+    "pct": 30
+  },
+  {
+    "date": "2026-10-03",
+    "score": 67521,
+    "tiles": "GGGYGYGYYB",
+    "pct": 51
+  },
+  {
+    "date": "2026-10-04",
+    "score": 63579,
+    "tiles": "GGBGBYYRGY",
+    "pct": 55
+  },
+  {
+    "date": "2026-10-05",
+    "score": 59068,
+    "tiles": "BYRGGRRGBG",
+    "pct": 83
+  },
+  {
+    "date": "2026-10-06",
+    "score": 69744,
+    "tiles": "GBGRBGYGGY",
+    "pct": 34
+  },
+  {
+    "date": "2026-10-07",
+    "score": 63537,
+    "tiles": "YGGGYGBGYR",
+    "pct": 60
+  },
+  {
+    "date": "2026-10-08",
+    "score": 75732,
+    "tiles": "GBGGBYYGGG",
+    "pct": 39
+  },
+  {
+    "date": "2026-10-09",
+    "score": 52961,
+    "tiles": "YBGYRRRGYG",
+    "pct": 86
+  },
+  {
+    "date": "2026-10-10",
+    "score": 54075,
+    "tiles": "BYRGYYRGYG",
+    "pct": 84
+  },
+  {
+    "date": "2026-10-11",
+    "score": 61399,
+    "tiles": "GYGRYGYGBG",
+    "pct": 55
+  },
+  {
+    "date": "2026-10-12",
+    "score": 66202,
+    "tiles": "GGYYGYGGYB",
+    "pct": 53
+  },
+  {
+    "date": "2026-10-13",
+    "score": 62680,
+    "tiles": "RYBGBYGGYG",
+    "pct": 55
+  },
+  {
+    "date": "2026-10-14",
+    "score": 77522,
+    "tiles": "GBGGYYBGGB",
+    "pct": 18
+  },
+  {
+    "date": "2026-10-15",
+    "score": 61393,
+    "tiles": "YGBYYGGYGY",
+    "pct": 69
+  },
+  {
+    "date": "2026-10-16",
+    "score": 82268,
+    "tiles": "YYYBBBGBBB",
+    "pct": 19
+  },
+  {
+    "date": "2026-10-17",
+    "score": 63639,
+    "tiles": "BBYGBYRRYG",
+    "pct": 60
+  },
+  {
+    "date": "2026-10-18",
+    "score": 83429,
+    "tiles": "GBBGBBBYGY",
+    "pct": 5
+  },
+  {
+    "date": "2026-10-19",
+    "score": 76205,
+    "tiles": "GBGGGGGGGG",
+    "pct": 18
+  },
+  {
+    "date": "2026-10-20",
+    "score": 71104,
+    "tiles": "YGYBYBBYYB",
+    "pct": 28
+  },
+  {
+    "date": "2026-10-21",
+    "score": 76391,
+    "tiles": "BBBGBGGGRG",
+    "pct": 23
+  },
+  {
+    "date": "2026-10-22",
+    "score": 78092,
+    "tiles": "BGBYBGGGGG",
+    "pct": 27
+  },
+  {
+    "date": "2026-10-23",
+    "score": 78296,
+    "tiles": "BGYYGBGBGG",
+    "pct": 22
+  },
+  {
+    "date": "2026-10-24",
+    "score": 71178,
+    "tiles": "BYGGBGYBYY",
+    "pct": 40
+  },
+  {
+    "date": "2026-10-25",
+    "score": 75779,
+    "tiles": "GYYBBYYGBB",
+    "pct": 40
+  },
+  {
+    "date": "2026-10-26",
+    "score": 63731,
+    "tiles": "GYRRGGBBGG",
+    "pct": 46
+  },
+  {
+    "date": "2026-10-27",
+    "score": 56290,
+    "tiles": "BGGYRYYYGR",
+    "pct": 76
+  },
+  {
+    "date": "2026-10-28",
+    "score": 83244,
+    "tiles": "BBBGGGGGBG",
+    "pct": 4
+  },
+  {
+    "date": "2026-10-29",
+    "score": 62509,
+    "tiles": "GGRGGRYGYG",
+    "pct": 66
+  },
+  {
+    "date": "2026-10-30",
+    "score": 77914,
+    "tiles": "YGBGYGBBYB",
+    "pct": 31
+  },
+  {
+    "date": "2026-10-31",
+    "score": 75218,
+    "tiles": "BYGYBGBYBY",
+    "pct": 25
+  },
+  {
+    "date": "2026-11-01",
+    "score": 63473,
+    "tiles": "GGGRBGYYGY",
+    "pct": 55
+  },
+  {
+    "date": "2026-11-02",
+    "score": 73147,
+    "tiles": "RBBBBGGGYG",
+    "pct": 54
+  },
+  {
+    "date": "2026-11-03",
+    "score": 75946,
+    "tiles": "GGBGBYRBYB",
+    "pct": 12
+  },
+  {
+    "date": "2026-11-04",
+    "score": 68815,
+    "tiles": "GGYRBYGGYB",
+    "pct": 45
+  },
+  {
+    "date": "2026-11-05",
+    "score": 82401,
+    "tiles": "GGGGGBYGBB",
+    "pct": 9
+  },
+  {
+    "date": "2026-11-06",
+    "score": 81212,
+    "tiles": "GGBYBGGBBG",
+    "pct": 6
+  },
+  {
+    "date": "2026-11-07",
+    "score": 73073,
+    "tiles": "GBGBGYBRYB",
+    "pct": 15
+  },
+  {
+    "date": "2026-11-08",
+    "score": 70290,
+    "tiles": "YGGBGGYBYG",
+    "pct": 18
+  },
+  {
+    "date": "2026-11-09",
+    "score": 63965,
+    "tiles": "GBRRYRGBGB",
+    "pct": 46
+  },
+  {
+    "date": "2026-11-10",
+    "score": 71135,
+    "tiles": "BGYYGBBYGG",
+    "pct": 36
+  },
+  {
+    "date": "2026-11-11",
+    "score": 80325,
+    "tiles": "YBBBRGGBGB",
+    "pct": 14
+  },
+  {
+    "date": "2026-11-12",
+    "score": 63199,
+    "tiles": "RBGBBRYGGY",
+    "pct": 40
+  },
+  {
+    "date": "2026-11-13",
+    "score": 60490,
+    "tiles": "RGBGGBRYYY",
+    "pct": 55
+  },
+  {
+    "date": "2026-11-14",
+    "score": 70678,
+    "tiles": "GGGYBGGBRB",
+    "pct": 39
+  },
+  {
+    "date": "2026-11-15",
+    "score": 75490,
+    "tiles": "BYBYBGGGGG",
+    "pct": 19
+  },
+  {
+    "date": "2026-11-16",
+    "score": 64074,
+    "tiles": "RGBYGGGYGY",
+    "pct": 37
+  },
+  {
+    "date": "2026-11-17",
+    "score": 61442,
+    "tiles": "RGBYBRGGRG",
+    "pct": 36
+  },
+  {
+    "date": "2026-11-18",
+    "score": 74940,
+    "tiles": "GBGBGBGYYG",
+    "pct": 20
+  },
+  {
+    "date": "2026-11-19",
+    "score": 74045,
+    "tiles": "GBGGGYRBBG",
+    "pct": 10
+  },
+  {
+    "date": "2026-11-20",
+    "score": 72791,
+    "tiles": "BYBBBYYRBG",
+    "pct": 17
+  },
+  {
+    "date": "2026-11-21",
+    "score": 74472,
+    "tiles": "YGGBYGBBGY",
+    "pct": 16
+  },
+  {
+    "date": "2026-11-22",
+    "score": 72744,
+    "tiles": "YGGGYYBBBG",
+    "pct": 32
+  },
+  {
+    "date": "2026-11-23",
+    "score": 61742,
+    "tiles": "YGBYGRYYYG",
+    "pct": 35
+  },
+  {
+    "date": "2026-11-24",
+    "score": 64903,
+    "tiles": "GGYBGBGRYY",
+    "pct": 41
+  },
+  {
+    "date": "2026-11-25",
+    "score": 63172,
+    "tiles": "GGBRGGGGGR",
+    "pct": 55
+  },
+  {
+    "date": "2026-11-26",
+    "score": 66425,
+    "tiles": "GGGYGBGYYG",
+    "pct": 28
+  },
+  {
+    "date": "2026-11-27",
+    "score": 52164,
+    "tiles": "YGGGRRYRBY",
+    "pct": 70
+  },
+  {
+    "date": "2026-11-28",
+    "score": 75187,
+    "tiles": "GBGBGGGRGB",
+    "pct": 25
+  },
+  {
+    "date": "2026-11-29",
+    "score": 70958,
+    "tiles": "YGYBGYGBGG",
+    "pct": 37
+  },
+  {
+    "date": "2026-11-30",
+    "score": 74872,
+    "tiles": "GYBBYBYGYG",
+    "pct": 11
+  },
+  {
+    "date": "2026-12-01",
+    "score": 83007,
+    "tiles": "GGBGGGGGBB",
+    "pct": 6
+  },
+  {
+    "date": "2026-12-02",
+    "score": 80288,
+    "tiles": "BBGGBBBYBR",
+    "pct": 7
+  },
+  {
+    "date": "2026-12-03",
+    "score": 75507,
+    "tiles": "GBYYYYGBBB",
+    "pct": 23
+  },
+  {
+    "date": "2026-12-04",
+    "score": 79737,
+    "tiles": "YBYGYBGGBG",
+    "pct": 11
+  },
+  {
+    "date": "2026-12-05",
+    "score": 75923,
+    "tiles": "YGBGGYBGBG",
+    "pct": 28
+  },
+  {
+    "date": "2026-12-06",
+    "score": 76771,
+    "tiles": "BYGYGBBGBG",
+    "pct": 9
+  },
+  {
+    "date": "2026-12-07",
+    "score": 81164,
+    "tiles": "GBYYGGBGGB",
+    "pct": 3
+  },
+  {
+    "date": "2026-12-08",
+    "score": 57234,
+    "tiles": "BRGGYYYYYG",
+    "pct": 64
+  },
+  {
+    "date": "2026-12-09",
+    "score": 66509,
+    "tiles": "BRYGGRGGBG",
+    "pct": 59
+  },
+  {
+    "date": "2026-12-10",
+    "score": 75756,
+    "tiles": "GYBYGGBGBG",
+    "pct": 23
+  },
+  {
+    "date": "2026-12-11",
+    "score": 68315,
+    "tiles": "GBYYBGYGGY",
+    "pct": 33
+  },
+  {
+    "date": "2026-12-12",
+    "score": 84117,
+    "tiles": "BBGGGYBBGB",
+    "pct": 8
+  },
+  {
+    "date": "2026-12-13",
+    "score": 56895,
+    "tiles": "GRBRGGGRBY",
+    "pct": 73
+  },
+  {
+    "date": "2026-12-14",
+    "score": 70947,
+    "tiles": "GBGBGGGYGR",
+    "pct": 18
+  },
+  {
+    "date": "2026-12-15",
+    "score": 70481,
+    "tiles": "YGRBGGBBGY",
+    "pct": 15
+  },
+  {
+    "date": "2026-12-16",
+    "score": 68211,
+    "tiles": "YGGRBGBYBG",
+    "pct": 30
+  },
+  {
+    "date": "2026-12-17",
+    "score": 80517,
+    "tiles": "GGYBGGBGBG",
+    "pct": 9
+  },
+  {
+    "date": "2026-12-18",
+    "score": 80333,
+    "tiles": "GBGBBGGBYG",
+    "pct": 9
+  },
+  {
+    "date": "2026-12-19",
+    "score": 79816,
+    "tiles": "BYBBGYBBGY",
+    "pct": 9
+  },
+  {
+    "date": "2026-12-20",
+    "score": 80516,
+    "tiles": "GBGBGGGBGG",
+    "pct": 5
+  },
+  {
+    "date": "2026-12-22",
+    "score": 73166,
+    "tiles": "BGGYYGGBGG",
+    "pct": 20
+  },
+  {
+    "date": "2026-12-23",
+    "score": 82473,
+    "tiles": "YGBGGGBBBB",
+    "pct": 6
+  },
+  {
+    "date": "2026-12-24",
+    "score": 67579,
+    "tiles": "RYGBBBBYGY",
+    "pct": 46
+  },
+  {
+    "date": "2026-12-25",
+    "score": 76451,
+    "tiles": "YGGYBBGGGG",
+    "pct": 9
+  },
+  {
+    "date": "2026-12-26",
+    "score": 70120,
+    "tiles": "GBGRGBBYGY",
+    "pct": 27
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Prehistory",
+    "start": null
+  },
+  {
+    "name": "Ancient",
+    "start": -3000
+  },
+  {
+    "name": "Classical",
+    "start": -500
+  },
+  {
+    "name": "Medieval",
+    "start": 500
+  },
+  {
+    "name": "Early modern",
+    "start": 1500
+  },
+  {
+    "name": "19th century",
+    "start": 1800
+  },
+  {
+    "name": "Modern",
+    "start": 1900
+  }
+]

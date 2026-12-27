@@ -1,0 +1,118 @@
+﻿const fs=require('node:fs'), assert=require('node:assert/strict'), vm=require('node:vm');
+class LocalDate extends Date {
+  constructor(...args){if(args.length)super(...args);else super(2001,0,1,23,59)}
+}
+const elements={},messages=[];
+const document={getElementById:id=>elements[id]??={
+  remove(){},clientWidth:700,value:'',style:{},dataset:{},classList:{toggle(){}},
+  viewBox:{baseVal:{}},querySelector(){return this},querySelectorAll(){return []},
+  addEventListener(k,f){this[k]=f}
+}};
+const window={
+  addEventListener(name,fn){this[name]=fn},
+  postMessage(data,origin,ports){this.message({source:this,data,ports})}
+};
+const links=Array.from({length:10},(_,i)=>'https://www.metmuseum.org/art/collection/search/'+(i+1));
+links[4]='https://www.clevelandart.org/art/1900.3';
+let puts=0,result=null,race=false;
+const files=new Map();
+const original='Anthropeum.com · Jan 1 2001\n'+'🟩'.repeat(10)+'\n70,000 · top 20% of players today';
+const file=text=>({ok:true,json:async()=>({sha:'original',content:Buffer.from(text).toString('base64')})});
+const context=vm.createContext({
+  location:{hostname:"localhost"},Date:LocalDate,atob,TextDecoder,document,window,innerWidth:1100,addEventListener(){},TextEncoder,btoa,
+  MessageChannel,setTimeout,clearTimeout,localStorage:{getItem:()=> 'test-only'},
+  chrome:{runtime:{sendMessage:async msg=>{messages.push(msg);return result}}},
+  fetch:async(url,opts)=>{
+    assert.match(url,/contents\/data\/games\/\d{4}\/\d{4}-\d\d-\d\d\.json/);
+    const path=url.split('?')[0];
+    const prior=files.get(path);
+    if(opts.method!=='PUT')return prior?file(JSON.stringify(prior)):{status:404};
+    const body=JSON.parse(opts.body);
+    assert.equal(body.sha,prior?'original':undefined);
+    if(race)return {ok:false,status:409};
+    const record=JSON.parse(Buffer.from(body.content,'base64').toString('utf8'));
+    assert.ok(path.endsWith(record.date+'.json'));
+    files.set(path,record);
+    puts++;
+    return {ok:true,status:201};
+  }
+});
+const run=s=>vm.runInContext(s,context);
+const load=path=>run(fs.readFileSync(path,'utf8'));
+for(const name of ['shared/formatting','shared/data','shared/scoring','scores/statistics','scores/submission'])
+  load('assets/js/'+name+'.js');
+run(fs.readFileSync('assets/js/scores/dashboard.js','utf8').split('startDashboard().catch')[0]);
+const input=elements['score-input'];
+context.Event=Event;
+input.dispatchEvent=e=>input[e.type]();
+document.getElementById('museum-status').dataset={capture:'2',stats:'3',roundErrors:'1'};
+load('extension/dashboard.js');
+const alert=document.getElementById('archive-warning');
+const stats={date:'2001-01-01',score:70000,tiles:'GGGGGGGGGG',pct:20,links,vsAverage:200,
+  rounds:links.map((_,i)=>({score:7000,locationScore:3500,timeScore:3500,
+    distanceKm:22.5,yearError:77,guess:{lat:20,lng:-90,year:900+i},vsAverage:20}))};
+async function submit(text=''){
+  input.value=text;
+  input.input();
+  await elements['score-form'].submit({preventDefault(){}});
+  assert.equal(run('saving||capturing'),false);
+}
+const current=()=>[...files.values()][0];
+(async()=>{
+  result=stats;
+  await elements['capture-check'].click();
+  assert.equal(puts,0);
+  assert.match(elements['add-status'].textContent,/Nothing saved/);
+  await submit();
+  assert.equal(puts,1);
+  assert.equal(current().scorecard,original);
+  assert.deepEqual(current().rounds.map(r=>r.url),links);
+  assert.equal(current().rounds[4].museumId,'1900.3');
+  assert.equal(current().rounds[9].guess.year,909);
+  assert.equal(current().rounds[0].museumId,1);
+  await submit();
+  await submit(original);
+  assert.equal(puts,1);
+  const past=original.replace('Jan 1 2001','Dec 31 2000')+'!\n';
+  const count=messages.length;
+  await submit(past);
+  await submit(past);
+  assert.equal(messages.length,count);
+  assert.equal(puts,2);
+  assert.equal([...files.values()][1].scorecard,past);
+  files.clear();
+  run('savedScores.clear()');
+  for(const code of ['no-tab','stats','panels','mismatch','duplicates','scores','rounds','links']){
+    result=code;
+    await submit();
+    assert.match(alert.textContent,/Nothing submitted/);
+  }
+  assert.equal(puts,2);
+  await submit(original+'!');
+  assert.deepEqual(current().rounds,[]);
+  assert.match(alert.textContent,/Archive unconfirmed/);
+  result={...stats,pct:21,vsAverage:null};
+  await submit();
+  assert.equal(current().scorecard,original+'!');
+  assert.equal(current().percentile,20);
+  assert.equal(current().rounds.length,10);
+  result={...stats,links:links.slice().reverse()};
+  await submit();
+  assert.match(alert.textContent,/differ/);
+  assert.equal(puts,4);
+  result=stats;
+  await submit();
+  assert.equal(current().vsAverage,200);
+  assert.equal(puts,5);
+  run('savedScores.clear()');
+  files.clear();
+  result={...stats,rounds:stats.rounds.slice(1)};
+  await submit();
+  assert.equal(puts,5);
+  result=stats;
+  race=true;
+  await submit();
+  assert.equal(puts,5);
+  assert.match(elements['add-status'].textContent,/nothing was changed/);
+  console.log('Unified submissions, retries and scorecard checks passed');
+})();

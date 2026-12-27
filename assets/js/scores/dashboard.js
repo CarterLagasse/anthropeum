@@ -1,0 +1,163 @@
+'use strict';
+const TILE_INFO = {
+  B: { name: 'Blue', range: '9,000+' },
+  G: { name: 'Green', range: '6,000+' },
+  Y: { name: 'Yellow', range: '3,000+' },
+  R: { name: 'Red', range: 'Under 3,000' }
+};
+const ORDER = ['B', 'G', 'Y', 'R'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAY = 86400000;
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const toTime = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+const label = d => MONTHS[+d.slice(5, 7) - 1] + ' ' + +d.slice(8, 10);
+const displayDate = d => label(d) + (multipleYears ? ', ' + d.slice(0, 4) : '');
+const longLabel = d => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(toTime(d)).getUTCDay()] + ', ' + label(d) + ', ' + d.slice(0, 4);
+
+const archivedDays = new Set();
+function gameAttrs(g, keyboard=true) {
+  if (!archivedDays.has(g.date)) return '';
+  return ' data-game="'+g.date+'"'+(keyboard?' role="link" tabindex="0" title="Open game in Archive"':'');
+}
+function openGame(date) {
+  if (archivedDays.has(date)) location.assign('archive.html?date='+date);
+}
+function drawSummary() {
+  const last = GAMES[GAMES.length - 1];
+  if(archivedDays.has(last.date)){
+    const card=$('latest');
+    card.dataset.game=last.date;
+    card.setAttribute('role','link');
+    card.tabIndex=0;
+    card.title='Open game in Archive';
+  }
+  const rank = [...GAMES].sort((a, b) => b.score - a.score).indexOf(last) + 1;
+  const diff = last.score - mean(GAMES.map(g => g.score));
+  $('latest').innerHTML = '<div class="eyebrow">Latest game · ' + esc(longLabel(last.date)) + '</div><div class="big">' + fmt(last.score) + '</div>' +
+    '<div class="strip">' + [...last.tiles].map(c => '<span class="t ' + c + '">' + '</span>').join('') + '</div>' +
+    '<div class="sub">Top ' + last.pct + '% · #' + rank + ' of ' + GAMES.length + ' · ' + fmt(Math.abs(diff)) + (diff >= 0 ? ' above' : ' below') + ' average</div>';
+
+  const scores = view.map(g => g.score), pcts = view.map(g => g.pct);
+  const startIdx = GAMES.indexOf(view[0]);
+  const prev = startIdx >= view.length ? GAMES.slice(startIdx - view.length, startIdx) : null;
+  const best = view.reduce((a, b) => (b.score > a.score ? b : a));
+  const top25 = pcts.filter(p => p <= 25).length;
+  const redFree = view.filter(g => !g.tiles.includes('R')).length;
+  let scoreSub = 'Median ' + fmt(median(scores));
+  let pctSub = 'Median top ' + Math.round(median(pcts)) + '%';
+  if (prev && range.id !== 'all') {
+    const d = mean(scores) - mean(prev.map(g => g.score)), dp = mean(prev.map(g => g.pct)) - mean(pcts);
+    scoreSub = '<span class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '▲ ' : '▼ ') + fmt(Math.abs(d)) + '</span> vs previous ' + view.length;
+    pctSub = '<span class="' + (dp >= 0 ? 'up' : 'down') + '">' + (dp >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(dp)) + ' pts</span> vs previous ' + view.length;
+  }
+  const items = [
+    ['Average score', fmt(mean(scores)), scoreSub],
+    ['Average finish', 'Top ' + Math.round(mean(pcts)) + '%', pctSub],
+    ['Best score', fmt(best.score), displayDate(best.date) + ' · top ' + best.pct + '%'],
+    ['Best finish', 'Top ' + Math.min(...pcts) + '%', top25 + ' games in top 25%'],
+    ['Games with no red', redFree + ' of ' + view.length, Math.round(redFree / view.length * 100) + '%'],
+    ['Blues per game', mean(view.map(g => g.count('B'))).toFixed(1), 'Rounds of 9,000+'],
+  ];
+  $('kpis').innerHTML = items.map(k => '<div class="card kpi"'+(k[0]==='Best score'?gameAttrs(best):'')+'><div class="eyebrow">' + k[0] + '</div><div class="value">' + k[1] + '</div><div class="sub">' + k[2] + '</div></div>').join('');
+
+  const l14 = GAMES.slice(-14), p14 = GAMES.slice(-28, -14);
+  if (p14.length === 14) {
+    const a = mean(l14.map(g => g.score)), b = mean(p14.map(g => g.score));
+    $('lede').textContent = 'Over the last 14 games, average score: ' + fmt(a) + ', average percentile: ' + Math.round(mean(l14.map(g => g.pct))) + '%, score ' + (a >= b ? 'up ' : 'down ') + fmt(Math.abs(a - b)) + ' from the previous 14 games.';
+  } else {
+    $('lede').textContent = GAMES.length + ' games so far.';
+  }
+  $('stamp').textContent = GAMES.length + ' games · ' + displayDate(GAMES[0].date) + ' to ' + label(last.date) + ', ' + last.date.slice(0, 4) + ' · Longest streak ' + longestStreak + (longestStreak === 1 ? ' day' : ' days');
+}
+
+function drawTables() {
+  const groups = monthKeys.map(k => ({ k, g: GAMES.filter(x => x.date.startsWith(k)) })).reverse();
+  $('t-months').innerHTML = '<thead><tr><th>Month</th><th class="n">Games</th><th class="n">Average</th><th class="n">Best</th><th class="n">Worst</th><th class="n">Avg finish</th></tr></thead><tbody>' +
+    groups.map(({ k, g }) => '<tr><td>' + MONTHS[+k.slice(5) - 1] + ' ' + k.slice(0, 4) + '</td><td class="n">' + g.length + '</td><td class="n">' + fmt(mean(g.map(x => x.score))) + '</td><td class="n">' + fmt(Math.max(...g.map(x => x.score))) + '</td><td class="n">' + fmt(Math.min(...g.map(x => x.score))) + '</td><td class="n">Top ' + Math.round(mean(g.map(x => x.pct))) + '%</td></tr>').join('') + '</tbody>';
+  const top = [...GAMES].sort((a, b) => b.score - a.score).slice(0, 5);
+  $('t-bests').innerHTML = '<thead><tr><th class="n">#</th><th>Date</th><th>Tiles</th><th class="n">Score</th><th class="n">Finish</th></tr></thead><tbody>' +
+    top.map((g, i) => '<tr'+gameAttrs(g)+'><td class="n">' + (i + 1) + '</td><td class="archived-date">' + displayDate(g.date) + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td></tr>').join('') + '</tbody>';
+  drawLog();
+}
+
+function drawLog() {
+  const cols = [
+    ['date', 'Date', ''], ['tiles', 'Tiles', ''], ['score', 'Score', 'n'], ['pct', 'Finish', 'n'], ['vsTypical', 'Day difficulty', 'n']
+  ];
+  const rows = [...view].sort((a, b) => {
+    const k = logSort.key, x = k === 'tiles' ? a.count('B') * 3 + a.count('G') * 2 + a.count('Y') : a[k], y = k === 'tiles' ? b.count('B') * 3 + b.count('G') * 2 + b.count('Y') : b[k];
+    return (x < y ? -1 : x > y ? 1 : 0) * logSort.dir;
+  });
+  const bestScore = Math.max(...GAMES.map(g => g.score));
+  const sortName = logSort.dir > 0 ? 'ascending' : 'descending';
+  $('log-title').textContent = 'Game log · ' + view.length + (view.length === 1 ? ' game' : ' games');
+  $('t-log').innerHTML = '<thead><tr>' + cols.map(c => '<th class="' + c[2] + '"' + (logSort.key === c[0] ? ' aria-sort="' + sortName + '"' : '') + '><button data-k="' + c[0] + '">' + c[1] + (logSort.key === c[0] ? (logSort.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>').join('') + '</tr></thead><tbody>' +
+    rows.map(g => {
+      const v = Math.round(g.vsTypical);
+      return '<tr'+gameAttrs(g)+'><td class="archived-date">' + esc(longLabel(g.date)) + (g.score === bestScore ? '<span class="pill">Best</span>' : '') + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td><td class="n">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '</td></tr>';
+    }).join('') + '</tbody>';
+  $('t-log').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    logSort = logSort.key === k ? { key: k, dir: -logSort.dir } : { key: k, dir: k === 'pct' ? 1 : -1 };
+    drawLog();
+    const again = $('t-log').querySelector('button[data-k="' + k + '"]');
+    if (again) again.focus();
+  }));
+}
+
+function drawRanges() {
+  const quick = RANGES.filter(r => !monthKeys.includes(r.id)), months = RANGES.filter(r => monthKeys.includes(r.id)).reverse();
+  const inMonth = months.includes(range);
+  $('ranges').innerHTML = quick.map(r => '<button class="chip" type="button" data-r="' + r.id + '" aria-pressed="' + (r === range) + '">' + r.text + '</button>').join('') +
+    '<select class="chip' + (inMonth ? ' on' : '') + '" id="month" aria-label="Choose a month"><option value="">Month</option>' +
+    months.map(r => '<option value="' + r.id + '"' + (r === range ? ' selected' : '') + '>' + r.text + '</option>').join('') + '</select>';
+  const choose = id => {
+    range = RANGES.find(r => r.id === id);
+    view = range.pick();
+    drawRanges();
+    drawAll();
+  };
+  $('ranges').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    choose(b.dataset.r);
+    $('ranges').querySelector('button[data-r="' + b.dataset.r + '"]').focus();
+  }));
+  $('month').addEventListener('change', e => {
+    choose(e.target.value || 'all');
+    $('month').focus();
+  });
+}
+
+function drawCharts() { drawScore(); drawPct(); drawField(); drawWall(); drawMix(); }
+function drawAll() { hideTip(); drawSummary(); drawCharts(); drawTables(); }
+
+async function startDashboard(){
+  const games=await read('generated/scores.json');
+  if(!games.length)throw Error('No games');
+  prepareScores(games);
+  for(const g of games)savedScores.set(g.date,g);
+  showTokenState();
+  drawRanges();
+  drawAll();
+  try{
+    const dates=await read('generated/dates.json');
+    for(const date of dates)if(date<=todayISO())archivedDays.add(date);
+    drawAll();
+  }catch{ /* Scores also work without archive navigation. */ }
+}
+startDashboard().catch(()=>{$('lede').textContent='Scores unavailable. Refresh to retry.';});
+$('foot').innerHTML='<a href="https://anthropeum.com">Play Anthropeum</a>';
+if(typeof location!=='undefined'){
+  document.addEventListener('click',e=>openGame(e.target.closest('[data-game]')?.dataset.game));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter')openGame(e.target.closest('[data-game]')?.dataset.game);
+  });
+}
+let resizeTimer;
+let lastWidth = innerWidth;
+addEventListener('resize', () => {
+  if (!GAMES || innerWidth === lastWidth) return;
+  lastWidth = innerWidth;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawCharts, 120);
+});

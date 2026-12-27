@@ -1,0 +1,10 @@
+{
+  "Ceramics": "porcelain|pottery|ceramic|earthenware|terracotta|stoneware|faience",
+  "Textile": "silk|wool|cotton|linen|tapestry",
+  "Paint": "oil|tempera|watercolou?r|gouache|paint",
+  "Metal": "gold|silver|copper|bronze|metal|iron|steel|brass",
+  "Stone": "stone|marble|granite|jasper|agate|onyx|carnelian|jade",
+  "Glass": "glass",
+  "Wood": "wood|oak",
+  "Paper & ink": "paper|ink"
+}

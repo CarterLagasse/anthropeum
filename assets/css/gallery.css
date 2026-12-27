@@ -1,0 +1,31 @@
+:root{--bg:#f1f6fa;--card:#fcfdff;--ink:#1d2124;--muted:#51575a;--rule:#dae5ef;--wash:var(--accent-wash)}
+@media(prefers-color-scheme:dark){:root{--bg:#10161c;--card:#17212a;--ink:#eff0ec;--muted:#c1c4bd;--rule:#34393c;--wash:var(--accent-wash);color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui;margin:0}
+main{max-width:1180px;margin:auto;padding:28px 24px 64px}
+a{color:var(--accent);text-underline-offset:3px}
+nav,header,.tools,.switch{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav{justify-content:space-between}
+header{margin:28px 0 18px}
+h1,h2{font:normal 42px/1.12 Georgia,serif;margin:0}
+h2{font-size:23px;margin:5px 0 8px}
+p{margin:6px 0;color:var(--muted)}
+small,nav{font-size:13px;color:var(--muted)}
+button,select,input{border:1px solid var(--rule);background:var(--card);color:inherit;border-radius:6px;padding:9px 13px;font:inherit;font-size:14px;max-width:100%}
+button,select{cursor:pointer}
+button[aria-selected=true]{background:var(--wash);border-color:var(--accent);color:var(--accent)}
+.tools{border-block:1px solid var(--rule);padding:14px 0;margin-bottom:20px}
+input{flex:1;min-width:145px}
+#items{display:grid;gap:16px}
+.gallery{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+article{background:var(--card);border:1px solid var(--rule);border-radius:9px;overflow:hidden;overflow-wrap:anywhere}
+img,svg{display:block;width:100%;height:216px;object-fit:contain;background:#e8e4dc}
+.copy{padding:17px 20px}
+.meta{color:var(--accent);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.catalog article,.timeline article{display:grid;grid-template-columns:150px 1fr;align-items:center}
+.catalog img,.catalog svg,.timeline img,.timeline svg{height:100%;min-height:145px;max-height:240px}
+.timeline{border-left:2px solid var(--rule);margin-left:10px;padding-left:28px}
+.timeline section{position:relative}
+.timeline section:before{content:'';width:12px;height:12px;position:absolute;left:-35px;top:12px;background:var(--accent);border-radius:50%}
+.timeline h3{font:normal 24px Georgia,serif;margin:5px 0 12px}
+@media(max-width:580px){main{padding:20px 14px}.catalog article,.timeline article{grid-template-columns:1fr}.catalog img,.catalog svg,.timeline img,.timeline svg{height:155px}.switch{gap:4px}button{padding:8px 11px}}
