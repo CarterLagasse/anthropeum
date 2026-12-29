@@ -22,7 +22,14 @@
         "lng": 7.84818774036296,
         "year": 1500
       },
-      "vsAverage": 1244
+      "vsAverage": 1244,
+      "answer": {
+        "polity": "Rome or Florence",
+        "culture": "German, executed Rome or Florence",
+        "inside": false,
+        "beginYear": 1675,
+        "endYear": 1690
+      }
     },
     {
       "round": 2,
@@ -39,7 +46,14 @@
         "lng": 130.58675422751406,
         "year": 1750
       },
-      "vsAverage": 2303
+      "vsAverage": 2303,
+      "answer": {
+        "polity": "Japan",
+        "culture": "Japan",
+        "inside": true,
+        "beginYear": 1800,
+        "endYear": 1899
+      }
     },
     {
       "round": 3,
@@ -56,7 +70,14 @@
         "lng": 60.2484853852136,
         "year": 1375
       },
-      "vsAverage": 483
+      "vsAverage": 483,
+      "answer": {
+        "polity": "Bijapur",
+        "culture": "India",
+        "inside": false,
+        "beginYear": 1655,
+        "endYear": 1705
+      }
     },
     {
       "round": 4,
@@ -73,7 +94,14 @@
         "lng": 6.962206097687073,
         "year": 1250
       },
-      "vsAverage": 1316
+      "vsAverage": 1316,
+      "answer": {
+        "polity": "Holy Roman Empire",
+        "culture": "German",
+        "inside": true,
+        "beginYear": 1475,
+        "endYear": 1550
+      }
     },
     {
       "round": 5,
@@ -90,7 +118,14 @@
         "lng": 120.9019190011337,
         "year": 1375
       },
-      "vsAverage": 2933
+      "vsAverage": 2933,
+      "answer": {
+        "polity": "Yuan China",
+        "culture": "China",
+        "inside": true,
+        "beginYear": 1267,
+        "endYear": 1399
+      }
     },
     {
       "round": 6,
@@ -107,7 +142,14 @@
         "lng": 37.564512826391876,
         "year": 1500
       },
-      "vsAverage": 2675
+      "vsAverage": 2675,
+      "answer": {
+        "polity": "Mamluke Sultanate",
+        "culture": "Egypt",
+        "inside": true,
+        "beginYear": 1475,
+        "endYear": 1525
+      }
     },
     {
       "round": 7,
@@ -124,7 +166,14 @@
         "lng": 57.24874075381007,
         "year": 1375
       },
-      "vsAverage": 2096
+      "vsAverage": 2096,
+      "answer": {
+        "polity": "Safavid Empire",
+        "culture": "Iran",
+        "inside": true,
+        "beginYear": 1600,
+        "endYear": 1625
+      }
     },
     {
       "round": 8,
@@ -141,7 +190,14 @@
         "lng": 85.89413120456175,
         "year": 1125
       },
-      "vsAverage": -512
+      "vsAverage": -512,
+      "answer": {
+        "polity": "Greater Gandhara",
+        "culture": "Pakistan, Khyber-Pakhtunkhwa province, possibly Takht-i-bahi monastery, ancient region of Gandhara",
+        "inside": false,
+        "beginYear": 200,
+        "endYear": 299
+      }
     },
     {
       "round": 9,
@@ -158,7 +214,14 @@
         "lng": -90.22232942729704,
         "year": 750
       },
-      "vsAverage": -179
+      "vsAverage": -179,
+      "answer": {
+        "polity": "Tiahuanaco Empire",
+        "culture": "Tiwanaku",
+        "inside": false,
+        "beginYear": 500,
+        "endYear": 1000
+      }
     },
     {
       "round": 10,
@@ -175,7 +238,14 @@
         "lng": -75.79015513832738,
         "year": 1000
       },
-      "vsAverage": -1915
+      "vsAverage": -1915,
+      "answer": {
+        "polity": "West Mexican shaft-tomb tradition",
+        "culture": "Ameca-Etzatlán",
+        "inside": false,
+        "beginYear": -200,
+        "endYear": 300
+      }
     }
   ]
 }
