@@ -48,3 +48,13 @@ assert.equal(run("routeSegments([170,10],[-170,20]).length"),2);
 assert.equal(run("routeSegments([170,10],[-170,20])[0][3]"),15);
 assert.equal(run("routeSegments([0,10],[20,30]).length"),1);
 console.log('Archive geography, period and scoring checks passed');
+
+run(`const recorded=enrich({...miss,answer:{polity:'Example',beginYear:-300,endYear:-100,inside:false,
+  pin:{lat:10,lng:40}}},{country:'France',objectBeginDate:200});
+  document.getElementById=()=>({querySelectorAll:()=>[]});
+  drawRoutes('',[recorded,{...recorded,answer:{inside:true}},{...recorded,answer:undefined}]);`);
+assert.equal(run('recorded.year'),-200);
+assert.equal(run('recorded.place'),'Example');
+assert.equal(run('missPairs([recorded],true)[0].actual'),'Example');
+assert.equal(run('svg.innerHTML.split("route-line").length-1'),1);
+assert.ok(run('svg.innerHTML.includes(\'x2="40" y2="-10"\')'));

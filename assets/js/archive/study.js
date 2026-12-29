@@ -11,9 +11,9 @@ function missPairs(rows,place){
     if(!r.guess)continue;
     let actual,guess;
     if(place){
-      if(!r.country||!(r.distanceKm>0)||!Number.isFinite(r.locationScore)||r.locationScore===5000||
+      if(r.answer?.inside||!(gamePlace(r)||r.country)||!(r.distanceKm>0)||!Number.isFinite(r.locationScore)||r.locationScore===5000||
          !Number.isFinite(r.guess.lat)||!Number.isFinite(r.guess.lng))continue;
-      actual=r.country;guess=guessed(r);
+      actual=gamePlace(r)||r.country;guess=guessed(r);
       if(guess==='Off land'||actual===guess)continue;
     }else{
       if(!(r.yearError>0)||!Number.isFinite(r.year)||!Number.isFinite(r.guess.year))continue;
@@ -30,7 +30,7 @@ function missPairs(rows,place){
 function studyExamples(items,place){
   const metric=place?'locationScore':'timeScore';
   return '<div class="examples">'+[...items].sort((a,b)=>a[metric]-b[metric]).map(r=>{
-    const detail=place?[r.country||r.region,r.evidence,fmt(r.distanceKm)+' km off']:
+    const detail=place?[r.place||r.country||r.region,r.source||r.evidence,fmt(r.distanceKm)+' km off']:
       [r.date,fmt(r.yearError)+' years off'];
     if(!place&&Number.isFinite(r.guess?.year))detail.push('Guessed '+yearLabel(r.guess.year)+' – '+yearLabel(r.guess.year+250));
     return '<a target="_blank" rel="noopener noreferrer" href="'+esc(r.link)+'">'+esc(r.name)+' ↗<small>'+
@@ -56,7 +56,7 @@ function studyMisses(rows,place){
       studyExamples(items,place)+'</details>';
   }
   return '<section><h2>'+(place?'Location misses':'Time misses')+'</h2><p>'+
-    (place?'Assigned country → guessed country':'Museum period → guessed period')+'</p>'+
+    (place?'Territory or country → guessed country':'Artifact period → guessed period')+'</p>'+
     (repeats.map(entry).join('')||'<p>No repeated misses in this selection yet.</p>')+
     (single.length?'<h3 class="single">One-time misses</h3>'+single.map(entry).join(''):'')+'</section>';
 }
@@ -65,6 +65,6 @@ function drawStudy(rows){
   $('study-content').innerHTML='<div class="study-intro"><strong>'+scored.length+' scored '+
     (scored.length===1?'artifact':'artifacts')+'</strong> · Click <strong>+</strong> to see artifact examples and your scores.</div>'+
     '<div class="study-grid">'+studyRanking(scored,true)+studyRanking(scored,false)+studyMisses(scored,true)+studyMisses(scored,false)+'</div>'+
-    '<details><summary>How these comparisons work</summary><p>Location comparisons use modern borders around your pin and the country assigned from museum metadata, including inferred countries. Pins off land and objects assigned only to a cultural region are excluded from country pairs.</p>'+
-    '<p>Period comparisons use the midpoint of the museum date range and the midpoint of your 250-year guess. Only recorded date misses count. The period boundaries are 3000 BCE, 500 BCE, 500 CE, 1500, 1800 and 1900.</p></details>';
+    '<details><summary>How these comparisons work</summary><p>Guesses use modern borders. Answers use game territories or cultures when available, then museum countries. Regional rankings use approximate modern regions. Off-land guesses are excluded from pairs.</p>'+
+    '<p>Period comparisons use the midpoint of the game or museum date range and the midpoint of your 250-year guess. Only recorded date misses count. The period boundaries are 3000 BCE, 500 BCE, 500 CE, 1500, 1800 and 1900.</p></details>';
 }

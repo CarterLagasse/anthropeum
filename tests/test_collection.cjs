@@ -13,7 +13,7 @@ async function run(preview,hosted=false,todayOnly=false) {
   };
   const requests = [];
   const links=Array.from({length:10},(_,i)=>'https://www.metmuseum.org/art/collection/search/'+(i+1));
-  const record={version:1,rounds:links.map((url,i)=>({round:i+1,url}))};
+  const record={version:1,rounds:links.map((url,i)=>({round:i+1,url,answer:{polity:'Example territory',beginYear:-100,endYear:20}}))};
   const fetch = async url => {
     requests.push(url);
     if(url.startsWith('https://collectionapi.metmuseum.org/')){
@@ -60,6 +60,8 @@ async function run(preview,hosted=false,todayOnly=false) {
   }
   assert.equal(requests.filter(r=>r.startsWith('https://collectionapi.')).length,10);
   assert.match(elements.items.innerHTML,/&lt;b&gt;Example/);
+  assert.equal((elements.items.innerHTML.match(/Example territory/g)||[]).length,10);
+  assert.match(elements.items.innerHTML,/100 BCE/);
   assert.match(elements.items.innerHTML,/Museum details unavailable/);
   assert.equal((elements.items.innerHTML.match(/View museum record/g)||[]).length,10);
 }

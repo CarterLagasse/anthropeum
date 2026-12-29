@@ -99,28 +99,30 @@ function drawRoutes(land,rows){
     if(focus&&focus!==r)continue;
     const start=[r.guess.lng,r.guess.lat];
     const color=tone(scoreColors,r.locationScore/5000);
-    if(r.point)for(const [x,y,u,v] of routeSegments(start,r.point)){
+    const answer=r.answer;
+    const end=answer?.pin&&!answer.inside?[answer.pin.lng,answer.pin.lat]:null;
+    if(end)for(const [x,y,u,v] of routeSegments(start,end)){
       lines+='<line class="route-line" x1="'+x+'" y1="'+(-y)+'" x2="'+u+'" y2="'+(-v)+'" stroke="'+color+'"/>';
     }
     function pin([x,y],origin){
-      const caption=origin?'Approx. origin · '+(r.country||r.region):'Your guess · '+guessed(r);
+      const caption=origin?'Territory boundary · '+r.place:(answer?.inside?'Inside territory · '+r.place:'Your guess · '+guessed(r));
       const tip=esc(r.name+' · '+caption+' · '+fmt(r.distanceKm)+' km off');
       return '<g transform="translate('+x+' '+(-y)+')" data-route="'+i+'" data-tip="'+tip+'" style="cursor:pointer"><g class="pin">'+
-        '<circle r="8" fill="transparent"/><circle r="'+(origin?4:5)+'" fill="'+(origin?color:'var(--paper)')+
+        '<circle r="8" fill="transparent"/><circle r="'+(origin?4:5)+'" fill="'+(origin||answer?.inside?color:'var(--paper)')+
         '" stroke="'+(origin?'var(--paper)':'var(--ink)')+'" stroke-width="1.7"/></g></g>';
     }
     pins+=pin(start,false);
-    if(r.point)pins+=pin(r.point,true);
+    if(end)pins+=pin(end,true);
   }
   svg.innerHTML=land+lines+pins;
   position();
   $('tip').textContent='';
   $('scope').textContent='Your guesses';
   $('clear').hidden=!focus&&!selection;
-  $('legend').innerHTML='<i class="guess"></i>Your pin &nbsp; <i class="origin"></i>Approximate origin · Lines use location score colors';
-  $('coverage').textContent=plotted.filter(r=>r.point).length+' of '+rows.length+' connected · Distances from the game';
+  $('legend').innerHTML='<i class="guess"></i>Guess &nbsp; <i class="origin"></i>Boundary or correct guess · Lines show misses';
+  $('coverage').textContent=plotted.filter(r=>r.answer?.inside||r.answer?.pin).length+' of '+rows.length+' verified · Unverified endpoints hidden';
   $('rank').innerHTML=plotted.map((r,i)=>'<button class="rank" data-route="'+i+'" aria-pressed="'+(focus===r)+'"><b>'+
-    esc(r.name)+'</b><small>'+esc(guessed(r))+' → '+esc(r.point?r.country||r.region:'Origin unavailable')+
+    esc(r.name)+'</b><small>'+esc(guessed(r))+' → '+esc(r.place)+(r.answer?.inside?' · Inside':r.answer?.pin?'':' · '+esc(r.source))+
     '</small><small>'+fmt(r.distanceKm)+' km off · '+points(r.locationScore,5000)+' pts</small></button>').join('')||
     '<p>No saved map guesses for this selection.</p>';
   $('rank').querySelectorAll('button').forEach(b=>b.onclick=()=>selectRoute(b.dataset.route));

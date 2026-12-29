@@ -30,6 +30,18 @@ class Archive(unittest.TestCase):
         self.path = self.root / "data/games/2024/2024-02-29.json"
         self.path.parent.mkdir(parents=True)
 
+    def test_answers(self):
+        game = sample()
+        row = game['rounds'][0]
+        row['distanceKm'] = 111.195
+        row['answer'] = dict(polity='Example', inside=False, pin=dict(lat=6, lng=10),
+                             beginYear=-300, endYear=100)
+        validate(game)
+        for change in [dict(inside=True), dict(pin=dict(lat=8, lng=10)), dict(beginYear=200),
+                       dict(culture=''), dict(artifact={}), dict(inside=0)]:
+            with self.assertRaises(ValueError):
+                validate(dict(game, rounds=[dict(row, answer={**row['answer'], **change})]+game['rounds'][1:]))
+
     def test_indexes(self):
         for rounds in ([], sample()["rounds"]):
             game = dict(sample(), rounds=rounds)

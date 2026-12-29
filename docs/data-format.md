@@ -31,3 +31,19 @@ Validation checks the date, path, card fields, ordered tiles, distinct museum
 URLs and IDs, coordinate ranges, component totals and daily total. The archive
 index includes only dates with complete round arrays. Scores includes both kinds.
 Original scorecards and round data stay in the daily files.
+
+## Optional round answers
+
+A round may include an `answer` object. Missing fields are omitted. Earlier
+records without this object remain valid.
+
+- `polity` and `culture` are the game's territory and culture labels.
+- `beginYear` and `endYear` are the inclusive game date range.
+- `inside` records whether the guess was inside the territory.
+- `pin` contains `lat` and `lng` for the boundary point shown for this miss.
+  It is specific to the guess. Its great-circle distance from the guess must
+  match `distanceKm` within 100 metres using a 6,371 km Earth radius.
+
+Resubmitting a matching completed game fills missing fields only. Recovery of
+past games requires all ten saved scores, guesses and errors to match the
+existing GitHub record. It cannot recover rendered boundary pins from storage.

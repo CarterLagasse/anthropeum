@@ -1,6 +1,52 @@
 // Runs on the completed scoreboard when the dashboard requests links.
 async function collectLinks(expected) {
   if (location.origin !== 'https://anthropeum.com') return 'access';
+  // Only keep factual fields from completed results. Never return the artifact object.
+  function savedRounds() {
+    let played;
+    try { played = JSON.parse(localStorage.getItem('anthropeum:played:v2:' + expected.date)); }
+    catch { return null; }
+    if (played?.dayId !== expected.date || !Array.isArray(played.results) || played.results.length !== 10) return null;
+    const label = value => typeof value === 'string' && value.trim().length <= 200 ? value.trim() || null : null;
+    return played.results.map((r,i) => {
+      const a = r.artifact ?? played.artifacts?.[i] ?? {};
+      const answer = {
+        polity:label(a.civilization?.polity), culture:label(a.culture),
+        inside:typeof r.inPolygon === 'boolean' ? r.inPolygon : null,
+        beginYear:Number.isInteger(a.beginYear) ? a.beginYear : null,
+        endYear:Number.isInteger(a.endYear) ? a.endYear : null
+      };
+      return {
+        score:r.totalScore, locationScore:r.geoScore, timeScore:r.timeScore,
+        distanceKm:r.distanceKm, yearError:r.yearError,
+        guess:{lat:r.guess?.lat, lng:r.guess?.lng, year:r.guess?.year},
+        vsAverage:null, answer
+      };
+    });
+  }
+  if (expected?.history) return savedRounds();
+
+  // Results Atlas supplies a truthPin to the rendered map. Match both the
+  // selected review and the original guess before accepting a render.
+  function renderedPin(panel,round,index) {
+    const nodes = [panel, document.querySelector('.maplibregl-map, .leaflet-container')];
+    for (const node of nodes) {
+      if (!node) continue;
+      const key = Object.keys(node).find(k=>k.startsWith('__reactFiber$'));
+      if (!key) continue;
+      for (let f=node[key]; f; f=f.return) {
+        for (const props of [f.memoizedProps,f.alternate?.memoizedProps]) {
+          const map = props?.map?.props ?? props;
+          const pin = map?.review?.pin, point = map?.truthPin;
+          if (pin?.n !== index+1 || pin.score !== round.score ||
+              pin.guess?.lat !== round.guess.lat || pin.guess?.lng !== round.guess.lng ||
+              map.answerInfo?.distanceKm !== round.distanceKm) continue;
+          if (Number.isFinite(point?.lat) && Number.isFinite(point.lng))
+            return {lat:point.lat,lng:point.lng};
+        }
+      }
+    }
+  }
   // The classic scoreboard has an accordion per round. Results Atlas
   // (both rail and filmstrip) reuses a single panel for numbered tabs.
   const classic = [...document.querySelectorAll('button.end-round')];
@@ -23,18 +69,8 @@ async function collectLinks(expected) {
     const tiles = scores.map(n => n >= 9000 ? 'B' : n >= 6000 ? 'G' : n >= 3000 ? 'Y' : 'R').join('');
     if (expected.score != null && (sum !== expected.score || tiles !== expected.tiles)) return 'mismatch';
     if (expected.stats) {
-      let played;
-      try {
-        played = JSON.parse(localStorage.getItem('anthropeum:played:v2:' + expected.date));
-      } catch { return 'stats'; }
-      if (played?.dayId !== expected.date || !Array.isArray(played.results) ||
-          played.results.length !== 10 || played.results.some((r,i) => r?.totalScore !== scores[i])) return 'stats';
-      const rounds = played.results.map(r => ({
-        score:r.totalScore, locationScore:r.geoScore, timeScore:r.timeScore,
-        distanceKm:r.distanceKm, yearError:r.yearError,
-        guess:{lat:r.guess?.lat, lng:r.guess?.lng, year:r.guess?.year},
-        vsAverage:null
-      }));
+      const rounds = savedRounds();
+      if (!rounds || rounds.some((r,i)=>r.score !== scores[i])) return 'stats';
       summary = {date:expected.date, score:sum, tiles, rounds, pct:null, vsAverage:null};
     }
   }
@@ -111,7 +147,15 @@ async function collectLinks(expected) {
         const anchors = [...panel.querySelectorAll('a[href]')];
         if (anchors.length) reason = 'unrecognized';
         href = anchors.map(a => museumLink(a.href)).find(Boolean);
-        if (href) break;
+        if (href) {
+          const r=summary?.rounds[i];
+          if (atlas && r?.answer.inside===false && r.distanceKm>0) {
+            const point=renderedPin(panel,r,i);
+            if (point) r.answer.pin=point;
+            else if (attempt<3) continue;
+          }
+          break;
+        }
         // Only the reveal control for this round, never the external museum link.
         if (!more) {
           const toggle = panel.querySelector('button.reveal-more-link[aria-controls="reveal-more"][aria-expanded="false"]');
@@ -152,7 +196,7 @@ async function archiveScore({date, score, tiles, stats}) {
   for (const tab of tabs) {
     try {
       const [{result}] = await chrome.scripting.executeScript({
-        target:{tabId:tab.id}, func:collectLinks, args:[{score, tiles, date, stats}]
+        target:{tabId:tab.id}, world:'MAIN', func:collectLinks, args:[{score, tiles, date, stats}]
       });
       if (result?.rounds || Array.isArray(result)) return result;
       if (priority.indexOf(result?.code || result) > priority.indexOf(failure?.code || failure)) failure = result;
@@ -161,9 +205,26 @@ async function archiveScore({date, score, tiles, stats}) {
   return failure;
 }
 
+async function pastRounds(date) {
+  const now=new Date();
+  const today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date>=today ||
+      ![86400000,172800000].includes(Date.parse(today)-Date.parse(date))) return null;
+  for(const tab of await chrome.tabs.query({url:'https://anthropeum.com/*'})){
+    try{
+      const [{result}]=await chrome.scripting.executeScript({
+        target:{tabId:tab.id},func:collectLinks,args:[{date,history:true}]
+      });
+      if(result) return result;
+    }catch{ /* Try another game tab. */ }
+  }
+  return null;
+}
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message.type !== 'archive-score' || sender.id !== chrome.runtime.id ||
+  if (sender.id !== chrome.runtime.id ||
       !sender.tab || sender.frameId !== 0) return;
-  archiveScore(message).then(respond, () => respond('failed'));
+  if(message.type==='past-rounds') pastRounds(message.date).then(respond,()=>respond(null));
+  else if(message.type==='archive-score') archiveScore(message).then(respond, () => respond('failed'));
   return true;
 });

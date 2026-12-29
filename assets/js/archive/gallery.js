@@ -57,7 +57,7 @@ async function dayLinks(date){
   if(!released(date))throw Error();
   const data=await readGame(date);
   if(data.date!==date)throw Error();
-  return museumLinks(data.links);
+  return {links:museumLinks(data.links),rounds:data.rounds};
 }
 async function load(){
   const d=$('day').value,run=++generation;
@@ -80,14 +80,19 @@ async function load(){
   fictional=false;
   $('note').textContent='Loading museum records...';
   try{
-    const links=await dayLinks(d);
+    const {links,rounds}=await dayLinks(d);
+    const withGame=(item,i)=>{
+      const r=rounds[i],period=gamePeriod(r);
+      return {...item,place:gamePlace(r)||item.place,date:period||item.date,
+        year:period?r.answer.beginYear:item.year};
+    };
     if(run!==generation)return;
     // Show the saved links immediately, even on a slow museum connection.
-    records=links.map((source,i)=>({source,round:i+1,name:'Museum record',description:'Loading details...'}));
+    records=links.map((source,i)=>({source,round:i+1,name:'Museum record',description:'Loading details...'})).map(withGame);
     render();
     const results=await Promise.all(links.map(details));
     if(run!==generation)return;
-    records=results;
+    records=results.map(withGame);
     const failed=records.filter(a=>a.unavailable).length;
     $('note').textContent='GitHub \u00b7 Museum links'+
       (failed?' \u00b7 '+failed+' records showing links only':'');

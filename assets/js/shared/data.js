@@ -24,3 +24,13 @@ async function readGame(day){
      !game.rounds.every((row,i)=>row.round===i+1))throw Error('Invalid game');
   return {...game,links:game.rounds.map(row=>row.url)};
 }
+
+function gamePlace(row){
+  return row.answer?.polity || row.answer?.culture || '';
+}
+function gamePeriod(row){
+  const {beginYear:a,endYear:b}=row.answer||{};
+  if(!Number.isInteger(a)||!Number.isInteger(b))return '';
+  const label=y=>y<0?(-y)+' BCE':y+' CE';
+  return a===b?label(a):label(a)+' – '+label(b);
+}

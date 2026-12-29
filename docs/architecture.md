@@ -26,11 +26,19 @@ and pull requests. Neither workflow needs a personal token or external server.
 
 ## Geography
 
-The map uses museum countries, inferred countries or approximate cultural areas.
-The Game date view connects your saved pin to a representative origin. The
-displayed distance is the game's actual recorded miss. Study compares countries
-using modern borders and compares periods using date midpoints. Only groups
-with two or more matching misses count as repeated mistakes.
+The daily map shows saved guesses. A line ends at the boundary point rendered
+by the game for that guess. Inside guesses and missing endpoints have no line.
+Overview coordinates still represent estimated countries or cultural areas.
+Study and Gallery prefer game labels and dates, with museum metadata as fallback.
+Study uses modern borders for guesses and date midpoints for periods.
+
+The extension reads completed results from browser storage. To read the rendered
+map's review properties it runs the scoreboard collector in the page's main
+JavaScript world. It checks round number, score, guess and distance before
+returning a pin. This depends on Results Atlas and React internals and may stop
+working if the page changes. Scores independently checks the distance before
+upload. No territory geometries are requested or saved. The GitHub token stays
+on the dashboard.
 
 Museum details come from [The Met Collection API](https://metmuseum.github.io/).
 Cleveland records link directly to the museum. Missing metadata does not

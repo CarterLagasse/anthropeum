@@ -94,7 +94,21 @@ vm.runInNewContext(source,context);
   context.document.querySelectorAll=sel=>sel==='#pr-list .pr-row' && statsOpen ?
     atlasLinks.map((_,i)=>({querySelector:k=>({textContent:k==='.pr-score'?'7,000':
       'against the average: '+['+100','\u22121,200','\u00b10'][i%3]})})):[];
+  for(const r of played.results){
+    r.inPolygon=false;
+    Object.assign(r.artifact,{civilization:{polity:'Example'},culture:'Sample',beginYear:-100,endYear:25});
+  }
+  panel.__reactFiber$test={get memoizedProps(){
+    return {map:{props:{review:{pin:{n:displayed===2?1:displayed,score:7000,guess:{lat:1.25,lng:-40}}},
+      answerInfo:{distanceKm:12.4},truthPin:{lat:1.36152,lng:-40}}}};
+  }};
   const captured=await context.archiveScore({date:game.date,stats:true});
+  assert.equal(captured.rounds[0].answer.polity,'Example');
+  assert.equal(captured.rounds[0].answer.pin.lng,-40);
+  assert.equal(captured.rounds[1].answer.pin,undefined);
+  assert.equal(captured.rounds[0].answer.beginYear,-100);
+  assert.equal(captured.rounds[0].answer.title,undefined);
+  assert.equal(await context.pastRounds(game.date),null);
   assert.equal(captured.pct,12);
   assert.equal(captured.vsAverage,-1200);
   assert.equal(captured.rounds[1].vsAverage,-1200);

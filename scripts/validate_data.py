@@ -1,6 +1,7 @@
 """Validate permanent games without printing their contents."""
 import datetime
 import json
+import math
 import re
 from pathlib import Path
 
@@ -30,15 +31,38 @@ def parse_card(text):
                 tiles=tiles, score=score, pct=int(result.group(2)))
 
 
+def bounded(value, low, high, types=(int,)):
+    return type(value) in types and low <= value <= high
+
+
+def validate_answer(answer, guess, distance):
+    require(isinstance(answer, dict) and bool(answer))
+    require(set(answer) <= {"polity", "culture", "inside", "beginYear", "endYear", "pin"})
+    for key in ("polity", "culture"):
+        if key in answer:
+            value = answer[key]
+            require(isinstance(value, str) and value.strip() and len(value) <= 200)
+    if "inside" in answer:
+        require(isinstance(answer["inside"], bool) and (not answer["inside"] or distance == 0))
+    if "beginYear" in answer or "endYear" in answer:
+        require(bounded(answer.get("beginYear"), -10000000, 10000000))
+        require(bounded(answer.get("endYear"), answer["beginYear"], 10000000))
+    if "pin" in answer:
+        pin = answer["pin"]
+        require(answer.get("inside") is False and isinstance(pin, dict) and set(pin) == {"lat", "lng"})
+        require(bounded(pin["lat"], -90, 90, (int, float)) and bounded(pin["lng"], -180, 180, (int, float)))
+        lat, lon = map(math.radians, (pin["lat"], pin["lng"]))
+        a, b = map(math.radians, (guess["lat"], guess["lng"]))
+        h = math.sin((lat-a)/2)**2 + math.cos(lat)*math.cos(a)*math.sin((lon-b)/2)**2
+        require(abs(12742 * math.asin(math.sqrt(min(1, h))) - distance) <= 0.1)
+
+
 def require(ok):
     if not ok:
         raise ValueError("Invalid game")
 
 
 def validate_stats(record):
-    def bounded(value, low, high, types=(int,)):
-        return type(value) in types and low <= value <= high
-
     def delta(value, maximum):
         return value is None or bounded(value, -maximum, maximum)
 
@@ -46,7 +70,7 @@ def validate_stats(record):
     rounds = record["rounds"]
     require(isinstance(rounds, list) and len(rounds) == 10)
     for row in rounds:
-        require(isinstance(row, dict) and set(row) == {
+        require(isinstance(row, dict) and set(row) - {'answer'} == {
             "round", "url", "museum", "museumId", "score", "locationScore", "timeScore", "distanceKm", "yearError", "guess", "vsAverage"
         })
         require(bounded(row["locationScore"], 0, 5000) and bounded(row["timeScore"], 0, 5000))
@@ -59,6 +83,8 @@ def validate_stats(record):
         require(bounded(guess["lat"], -90, 90, (int, float)))
         require(bounded(guess["lng"], -180, 180, (int, float)))
         require(bounded(guess["year"], -10000000, 10000000))
+        if "answer" in row:
+            validate_answer(row["answer"], guess, row["distanceKm"])
 
 
 

@@ -1,6 +1,7 @@
 // Only the score dashboard requests capture. The GitHub token stays there.
 const statusLine = document.getElementById('museum-status');
 if (statusLine && statusLine.dataset.capture === '2') {
+  statusLine.dataset.history = 'true';
   statusLine.dataset.connected = 'true';
   const stats = statusLine.dataset.stats === '3';
   if (stats) statusLine.dataset.auto = 'true';
@@ -16,6 +17,10 @@ if (statusLine && statusLine.dataset.capture === '2') {
     document.getElementById('capture-detail')?.remove();
     try {
       const {date, score, tiles} = event.data;
+      if(event.data.history){
+        port.postMessage(await chrome.runtime.sendMessage({type:'past-rounds',date}));
+        return;
+      }
       const result = await chrome.runtime.sendMessage({type:'archive-score', date, score, tiles, ...(stats ? {stats:true} : {})});
       // Older dashboard releases accept only string error codes.
       if (result?.code === 'links' && !statusLine.dataset.roundErrors) {

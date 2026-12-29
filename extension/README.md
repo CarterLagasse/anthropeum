@@ -38,6 +38,20 @@ With today's completed scoreboard open, click **Check capture without saving**
 on Scores. This tests whether the extension can read the game without uploading
 anything. Click **Submit** when you're ready to save.
 
+### Check location capture
+
+**Check capture without saving** reports how many territory labels and map
+results were verified. An inside guess counts as verified. A miss needs a
+boundary pin that matches the recorded distance. Missing pins stay hidden.
+You can submit the same game again today to fill gaps.
+
+### Recover recent games
+
+With Anthropeum open, click **Save missing details from the past two days**
+on Scores. This writes to GitHub immediately. It only fills missing details for
+matching ten-round records. Older results may have expired. Recovery can add
+labels, date ranges and inside flags, but the saved results lack boundary pins.
+
 ## Update after a git pull
 
 1. Open `chrome://extensions` or `edge://extensions`.

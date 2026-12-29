@@ -32,11 +32,17 @@ const era=y=>!Number.isFinite(y)?unknown:periods.find(e=>e.start===null||y>=e.st
 const century=y=>Math.ceil(Math.abs(y)/100)||1;
 const period=y=>Number.isFinite(y)?'C'+century(y)+(y<0?' BCE':' CE'):unknown;
 function enrich(r,obj){
-  const a=obj.objectBeginDate,b=obj.objectEndDate??a;
-  const year=Number.isFinite(a)&&Number.isFinite(b)&&(a||b)?Math.round((a+b)/2):null;
-  return {...r,...locate(obj),year,era:era(year),century:period(year),medium:medium(obj.medium||obj.classification),
+  const dates=gamePeriod(r);
+  const a=dates?r.answer.beginYear:obj.objectBeginDate,b=dates?r.answer.endYear:obj.objectEndDate??a;
+  const territory=gamePlace(r);
+  const match=locate({region:r.answer?.polity,culture:r.answer?.culture});
+  const geo=match.point?{...match,evidence:'Estimated from game label'}:locate(obj);
+  const place=territory||geo.country||geo.region;
+  const source=r.answer?.polity?'Game territory':territory?'Game culture':geo.evidence;
+  const year=Number.isFinite(a)&&Number.isFinite(b)&&(dates||a||b)?Math.round((a+b)/2):null;
+  return {...r,...geo,place,source,year,era:era(year),century:period(year),medium:medium(obj.medium||obj.classification),
     type:obj.classification?.split('-')[0]||obj.objectName||unknown,name:obj.title||'Museum record',
-    date:obj.objectDate||'Undated',culture:obj.culture,material:obj.medium};
+    date:dates||obj.objectDate||'Undated',culture:r.answer?.culture||obj.culture,material:obj.medium};
 }
 function inside(ring,x,y){
   let hit=false;

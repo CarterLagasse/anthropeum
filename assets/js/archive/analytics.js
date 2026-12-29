@@ -55,11 +55,11 @@ function panel(rows){
     }
     html+=list.length?table(['Artifact','Origin','Period','Location','Time','Score','vs. avg','km off','Years off','Guessed year'],list.map(r=>[
       '<a target="_blank" rel="noopener noreferrer" href="'+esc(r.link)+'">'+esc(r.name)+'</a><small>'+r.day+' · '+esc(r.type)+'</small>',
-      esc(r.country||r.region)+'<small>'+esc(r.evidence)+'</small>',esc(r.date),points(r.locationScore,5000),points(r.timeScore,5000),
+      esc(r.place)+'<small>'+esc(r.source)+'</small>',esc(r.date),points(r.locationScore,5000),points(r.timeScore,5000),
       '<strong>'+points(r.score)+'</strong>',(r.vsAverage>0?'+':'')+fmt(r.vsAverage),fmt(r.distanceKm),fmt(r.yearError),r.guess?yearLabel(r.guess.year):'—'
     ])):'<p>No matching artifacts.</p>';
   }else if(view==='Time periods'){
-    html='<p>Grouped by the midpoint of the museum date range. Era boundaries are broad comparisons across cultures.</p>'+breakdown(rows,'era')+breakdown(rows,'century');
+    html='<p>Grouped by the midpoint of the game date range when available, otherwise the museum range. Era boundaries are broad comparisons across cultures.</p>'+breakdown(rows,'era')+breakdown(rows,'century');
   }else if(view==='Materials & types'){
     html='<p>Primary medium is estimated from the material description. Types use the museum classification or object name.</p>'+breakdown(rows,'medium')+breakdown(rows,'type');
   }else if(view.startsWith('Region')){
@@ -69,9 +69,9 @@ function panel(rows){
     html='<p>Each cell shows the average and scored sample size.</p>'+grid(scored,r=>r.region,r=>view.endsWith('era')?r.era:r.medium);
   }else if(view==='Common misses'){
     const pairs=missPairs(scored,true);
-    html='<p>Origin &rarr; your guess, sorted by frequency. Only country-to-country misses are included.</p>'+
+    html='<p>Origin &rarr; your guess, sorted by frequency. Game territories take priority over museum estimates.</p>'+
       (pairs.length?table(['Origin','Guessed','Times','Average miss'],pairs.map(({actual,guess,items})=>
-        [esc(actual),esc(guess),items.length,fmt(avg(items,'distanceKm'))+' km'])):'<p>No comparable country misses yet.</p>');
+        [esc(actual),esc(guess),items.length,fmt(avg(items,'distanceKm'))+' km'])):'<p>No comparable location misses yet.</p>');
   }
   $('panel').innerHTML='<div class="line"><h2>'+view+'</h2>'+options+'</div>'+(rows.length?html:'<p>No records in this selection. Clear the area or reset filters.</p>');
   if($('choice'))$('choice').onchange=e=>{change(e.target.value);panel(rows)};

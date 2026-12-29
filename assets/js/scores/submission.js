@@ -83,6 +83,44 @@ function linkRecord(date, links) {
   return {date, links:normalized};
 }
 
+// A territory boundary point is specific to this guess, not an artifact origin.
+function answerFields(a,guess,distanceKm) {
+  if(!a)return {};
+  const answer={};
+  for(const key of ['polity','culture']){
+    if(typeof a[key]==='string' && a[key].trim() && a[key].length<=200)answer[key]=a[key].trim();
+  }
+  if(typeof a.inside==='boolean' && (!a.inside || distanceKm===0))answer.inside=a.inside;
+  if([a.beginYear,a.endYear].every(y=>Number.isInteger(y)&&Math.abs(y)<=10000000)&&a.beginYear<=a.endYear){
+    answer.beginYear=a.beginYear;
+    answer.endYear=a.endYear;
+  }
+  const {lat,lng}=a.pin||{};
+  if(answer.inside===false && Number.isFinite(lat)&&Math.abs(lat)<=90 && Number.isFinite(lng)&&Math.abs(lng)<=180){
+    const rad=Math.PI/180;
+    const h=Math.sin((lat-guess.lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(guess.lat*rad)*Math.sin((lng-guess.lng)*rad/2)**2;
+    const km=12742*Math.asin(Math.sqrt(Math.min(1,h)));
+    if(Math.abs(km-distanceKm)<=0.1)answer.pin={lat,lng};
+  }
+  return Object.keys(answer).length?{answer}:{};
+}
+function mergeAnswers(prior,next){
+  prior.forEach((row,i)=>{
+    const incoming=next[i].answer;
+    if(!incoming)return;
+    const saved=row.answer||{};
+    if(['inside','polity','culture','beginYear','endYear'].some(k=>saved[k]!=null&&incoming[k]!=null&&saved[k]!==incoming[k]))return;
+    row.answer={...saved};
+    for(const [k,v] of Object.entries(incoming))row.answer[k]??=v;
+  });
+}
+function coverage(rows){
+  const labels=rows.filter(r=>r.answer?.polity).length;
+  const resolved=rows.filter(r=>r.answer?.inside===true||r.answer?.pin).length;
+  return labels+'/10 territory labels, '+resolved+'/10 verified map results.'+
+    (resolved<10?' Missing endpoints are hidden. Reload the extension and retry today if needed.':'');
+}
+
 function statsRecord(game, result) {
   const record = linkRecord(game.date, result.links);
   const valid = (x,limit) => Number.isInteger(x) && Math.abs(x)<=limit;
@@ -91,7 +129,7 @@ function statsRecord(game, result) {
   check(Array.isArray(result.rounds) && result.rounds.length === 10);
   record.vsAverage = result.vsAverage;
   check(record.vsAverage === null || valid(record.vsAverage,100000));
-  record.rounds = result.rounds.map(({score,locationScore,timeScore,distanceKm,yearError,guess,vsAverage},i) => {
+  record.rounds = result.rounds.map(({score,locationScore,timeScore,distanceKm,yearError,guess,vsAverage,answer},i) => {
     const [lo,hi] = TILE_BAND[game.tiles[i]];
     check(valid(score,hi) && score>=lo && valid(locationScore,5000) && locationScore>=0 &&
           valid(timeScore,5000) && timeScore>=0 && locationScore+timeScore===score);
@@ -99,7 +137,7 @@ function statsRecord(game, result) {
           Number.isFinite(yearError) && yearError>=0 && yearError<=10000000 && (vsAverage===null || valid(vsAverage,10000)));
     const {lat,lng,year} = guess;
     check(Number.isFinite(lat) && Math.abs(lat)<=90 && Number.isFinite(lng) && Math.abs(lng)<=180 && valid(year,10000000));
-    return {score,locationScore,timeScore,distanceKm,yearError,guess:{lat,lng,year},vsAverage};
+    return {score,locationScore,timeScore,distanceKm,yearError,guess:{lat,lng,year},vsAverage,...answerFields(answer,guess,distanceKm)};
   });
   check(record.rounds.reduce((sum,r)=>sum+r.score,0)===game.score);
   return record;
@@ -120,7 +158,7 @@ function autoGame(result,date) {
   return {...game,capture:result};
 }
 
-function captureLinks({date, score, tiles}) {
+function captureLinks({date, score, tiles, history=false}) {
   return new Promise(resolve => {
     const {port1, port2} = new MessageChannel();
     const finish = links => {
@@ -130,7 +168,7 @@ function captureLinks({date, score, tiles}) {
     };
     const timer = setTimeout(() => finish('timeout'), 45000);
     port1.onmessage = event => finish(event.data);
-    window.postMessage({type:'anthropeum-capture', date, score, tiles}, '*', [port2]);
+    window.postMessage({type:'anthropeum-capture', date, score, tiles, history}, '*', [port2]);
   });
 }
 
@@ -166,6 +204,8 @@ function archiveWarning(code, saved=true) {
 }
 
 function updatePreview() {
+  $('recover-games').hidden = $('museum-status').dataset.history!=='true';
+  $('recover-games').disabled = capturing || saving || !githubToken;
   $('capture-check').hidden = !automatic();
   $('capture-check').disabled = capturing || saving;
   const text = $('score-input').value;
@@ -224,9 +264,51 @@ $('capture-check').addEventListener('click', async () => {
     const average = delta === null ? 'Daily average unavailable.' :
       delta === 0 ? 'Exactly average.' : fmt(Math.abs(delta))+' points '+(delta>0?'above':'below')+' average.';
     setAddStatus('Verified '+fmt(game.score)+' points, top '+game.pct+'%, 10 links, 10 location and time scores, '+
-      '10 map guesses and years. '+comparisons+'/10 round comparisons. '+average+' Nothing saved.', 'good');
+      '10 map guesses and years. '+comparisons+'/10 round comparisons. '+average+' '+coverage(statsRecord(game,result).rounds)+' Nothing saved.', 'good');
   } catch { setAddStatus(''); archiveWarning('stats',false); }
   finally { capturing = false; updatePreview(); }
+});
+
+// Explicit recovery only. Never create an old game or infer its links.
+async function recoverDay(date){
+  const rows=await captureLinks({date,history:true});
+  if(!Array.isArray(rows)||rows.length!==10)return 0;
+  const path='/contents/data/'+gamePath(date);
+  const response=await github(path+'?ref=main');
+  if(response.status===404)return 0;
+  if(!response.ok)throw Error();
+  const file=await response.json();
+  const game=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))));
+  if(!file.sha||game.date!==date||game.version!==1||game.rounds?.length!==10)return 0;
+  const links=game.rounds.map(r=>r.url);
+  const original=parseShareText(game.scorecard);
+  if(original.date!==date||original.score!==game.score||original.tiles!==game.tiles||original.pct!==game.percentile)return 0;
+  const incoming=statsRecord(game,{...game,links,rounds:rows}).rounds.map((r,i)=>museumRound(r,links[i],i));
+  if(!sameRounds(game.rounds,incoming))return 0;
+  const before=JSON.stringify(game);
+  mergeAnswers(game.rounds,incoming);
+  if(before===JSON.stringify(game))return 0;
+  const content=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(game,null,2)+'\n')));
+  const saved=await github(path,{method:'PUT',body:JSON.stringify({branch:'main',sha:file.sha,content,message:'Add missing game details for '+date})});
+  if(!saved.ok)throw Error();
+  return 1;
+}
+$('recover-games').addEventListener('click',async()=>{
+  if(capturing||saving||!githubToken)return;
+  saving=true;
+  updatePreview();
+  $('archive-warning').textContent='';
+  setAddStatus('Checking recent completed games...');
+  let count=0,failed=0;
+  const today=Date.parse(todayISO());
+  try{
+    for(const days of [1,2]){
+      const date=new Date(today-days*86400000).toISOString().slice(0,10);
+      try{count+=await recoverDay(date)}catch{failed++}
+    }
+    setAddStatus('Updated '+count+' of 2 past games. '+(failed?'Some records could not be verified. Retry later.':
+      'Only matching games still stored in an open Anthropeum browser profile can be updated.'),failed?'bad':'good');
+  }finally{saving=false;updatePreview()}
 });
 
 $('score-form').addEventListener('submit', async e => {
@@ -270,7 +352,7 @@ $('score-form').addEventListener('submit', async e => {
          record.tiles!==game.tiles||original.date!==record.date||original.pct!==record.percentile||
          original.tiles!==record.tiles||original.score!==record.score||!Array.isArray(record.rounds)||
          (!game.capture&&record.percentile!==game.pct))return archiveWarning('conflict',false);
-      if(!canArchive(game.date)||complete(record)){
+      if(!canArchive(game.date)){
         return setAddStatus('Already saved on GitHub. Nothing changed.','good');
       }
     }else if(game.retry){
@@ -288,6 +370,7 @@ $('score-form').addEventListener('submit', async e => {
           const rounds=incoming.rounds.map((r,i)=>museumRound(r,incoming.links[i],i));
           if(record.rounds.length){
             if(!sameRounds(record.rounds,rounds))return archiveWarning('conflict',false);
+            mergeAnswers(record.rounds,rounds);
             // Never replace original comparisons as community averages change.
             record.rounds.forEach((r,i)=>{r.vsAverage??=rounds[i].vsAverage});
           }else record.rounds=rounds;
@@ -311,9 +394,9 @@ $('score-form').addEventListener('submit', async e => {
     savedScores.set(game.date,{date:record.date,score:record.score,pct:record.percentile,tiles:record.tiles});
     $('score-input').value='';
     if(warning){setAddStatus('');return archiveWarning(warning)}
-    const message=!record.rounds.length?'Scorecard saved.':complete(record)?
+    const message=previous===JSON.stringify(record)?'Already saved on GitHub. Nothing changed.':!record.rounds.length?'Scorecard saved.':complete(record)?
       'Scorecard and ten rounds saved.':'Scorecard and ten rounds saved. Some comparisons are unavailable. Retry today.';
-    setAddStatus(message+' The dashboard updates after GitHub rebuilds the indexes.','good');
+    setAddStatus(message+' '+(record.rounds.length?coverage(record.rounds):'')+' The dashboard updates after GitHub rebuilds the indexes.','good');
   }catch{
     setAddStatus('Could not confirm the game on GitHub. Check the connection and retry.','bad');
   }finally{
