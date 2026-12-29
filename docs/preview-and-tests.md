@@ -32,3 +32,9 @@ node tests/test_capture.cjs
 node tests/test_collection.cjs
 node tests/test_submission.cjs
 ```
+
+## Territory preview
+
+Open `http://127.0.0.1:8000/archive.html?demo=territories` while running the
+preview server. This local-only view uses fictional scores and four modern
+borders to test all location score colors without opening a daily game.

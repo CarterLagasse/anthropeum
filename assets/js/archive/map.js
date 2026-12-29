@@ -31,7 +31,7 @@ function at(e){
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
   return [p.x,p.y];
 }
-function clear(){selection=focus=null;draw()}
+function clear(){if(focus&&routeRows.includes(focus))extent=root;selection=focus=null;draw()}
 function choose(key){
   selection=selection===key?null:key;focus=null;draw();
 }
@@ -90,39 +90,91 @@ function routeSegments([x,y],[u,v]){
   const cross=y+(v-y)*(edge-x)/(wrapped-x||1);
   return [[x,y,edge,cross],[-edge,cross,u,v]];
 }
+// A recorded distance fixes a radius, not a direction. Project toward the
+// representative area only for display. Never save this as a game answer.
+function routeEnd(r){
+  if(r.answer?.inside || !(r.distanceKm>0))return null;
+  if(r.answer?.pin)return [r.answer.pin.lng,r.answer.pin.lat];
+  if(!r.point)return null;
+  const rad=Math.PI/180,lat=r.guess.lat*rad,lon=r.guess.lng*rad;
+  const dest=r.point[1]*rad,delta=r.point[0]*rad-lon;
+  const x=Math.cos(lat)*Math.sin(dest)-Math.sin(lat)*Math.cos(dest)*Math.cos(delta);
+  const y=Math.sin(delta)*Math.cos(dest);
+  if(Math.hypot(x,y)<1e-10)return null;
+  const bearing=Math.atan2(y,x),angle=r.distanceKm/6371;
+  const target=Math.asin(Math.sin(lat)*Math.cos(angle)+Math.cos(lat)*Math.sin(angle)*Math.cos(bearing));
+  const lng=lon+Math.atan2(Math.sin(bearing)*Math.sin(angle)*Math.cos(lat),Math.cos(angle)-Math.sin(lat)*Math.sin(target));
+  return [((lng/rad+540)%360)-180,target/rad];
+}
+function routeStatus(r){
+  if(r.answer?.inside||r.distanceKm===0)return 'Correct';
+  if(r.answer?.pin)return 'Game boundary';
+  return routeEnd(r)?'Estimated direction':'Direction unknown';
+}
+function territoryPaths(outline){
+  if(!validOutline(outline))return [];
+  return outline.map(poly=>{
+    let anchor;
+    const d=poly.split(';').map(ring=>{
+      let last=anchor;
+      const points=ring.split(' ').map(pair=>{
+        let [x,y]=pair.split(',').map(n=>Number(n)/100);
+        if(last!=null)x+=360*Math.round((last-x)/360);
+        anchor??=x;
+        last=x;
+        return [x,-y];
+      });
+      return 'M'+points.join('L')+'Z';
+    }).join('');
+    return d;
+  });
+}
 function drawRoutes(land,rows){
   const plotted=rows.filter(r=>Number.isFinite(r.guess?.lng)&&Number.isFinite(r.guess?.lat));
   routeRows=plotted;
   if(!plotted.includes(focus))focus=null;
-  let lines='',pins='';
+  let lines='',pins='',fills='';
   for(const [i,r] of plotted.entries()){
     if(focus&&focus!==r)continue;
     const start=[r.guess.lng,r.guess.lat];
     const color=tone(scoreColors,r.locationScore/5000);
     const answer=r.answer;
-    const end=answer?.pin&&!answer.inside?[answer.pin.lng,answer.pin.lat]:null;
+    const border=territoryPaths(answer?.outline);
+    if(border.length){
+      const tip=esc(r.place+' · '+fmt(r.locationScore)+' / 5,000');
+      fills+='<g class="territory" data-route="'+i+'" data-tip="'+tip+'" fill="'+color+'" stroke="'+color+'">';
+      for(const d of border){
+        for(const dx of [-360,0,360])fills+='<path transform="translate('+dx+' 0)" d="'+d+'" fill-rule="evenodd" vector-effect="non-scaling-stroke"/>';
+      }
+      fills+='</g>';
+    }
+    const end=routeEnd(r);
+    const correct=answer?.inside||r.distanceKm===0;
     if(end)for(const [x,y,u,v] of routeSegments(start,end)){
       lines+='<line class="route-line" x1="'+x+'" y1="'+(-y)+'" x2="'+u+'" y2="'+(-v)+'" stroke="'+color+'"/>';
     }
     function pin([x,y],origin){
-      const caption=origin?'Territory boundary · '+r.place:(answer?.inside?'Inside territory · '+r.place:'Your guess · '+guessed(r));
+      const caption=origin?routeStatus(r)+' · '+r.place:(correct?'Inside territory · '+r.place:'Your guess · '+guessed(r));
       const tip=esc(r.name+' · '+caption+' · '+fmt(r.distanceKm)+' km off');
       return '<g transform="translate('+x+' '+(-y)+')" data-route="'+i+'" data-tip="'+tip+'" style="cursor:pointer"><g class="pin">'+
-        '<circle r="8" fill="transparent"/><circle r="'+(origin?4:5)+'" fill="'+(origin||answer?.inside?color:'var(--paper)')+
-        '" stroke="'+(origin?'var(--paper)':'var(--ink)')+'" stroke-width="1.7"/></g></g>';
+        '<circle r="9" fill="transparent"/>'+
+        (origin?'<rect width="8" height="8" x="-4" y="-4" transform="rotate(45)" stroke-width="2" fill="'+
+          (answer?.pin?color:'var(--paper)')+'" stroke="'+(answer?.pin?'var(--ink)':color)+'"/>':
+          '<circle r="5" fill="'+(correct?color:'var(--paper)')+'" stroke="var(--ink)" stroke-width="1.7"/>')+
+        '</g></g>';
     }
     pins+=pin(start,false);
     if(end)pins+=pin(end,true);
   }
-  svg.innerHTML=land+lines+pins;
+  svg.innerHTML=land+fills+lines+pins;
   position();
   $('tip').textContent='';
   $('scope').textContent='Your guesses';
   $('clear').hidden=!focus&&!selection;
-  $('legend').innerHTML='<i class="guess"></i>Guess &nbsp; <i class="origin"></i>Boundary or correct guess · Lines show misses';
-  $('coverage').textContent=plotted.filter(r=>r.answer?.inside||r.answer?.pin).length+' of '+rows.length+' verified · Unverified endpoints hidden';
+  $('legend').innerHTML='<i class="guess"></i> Your guess <i class="origin"></i> Correct <i class="diamond"></i> Game boundary <i class="diamond estimate"></i> Estimated direction';
+  $('coverage').textContent=plotted.filter(r=>r.answer?.outline).length+' of '+plotted.length+' territories shaded · '+plotted.filter(r=>routeStatus(r)==='Estimated direction').length+' estimated · Select an artifact to isolate its pins';
   $('rank').innerHTML=plotted.map((r,i)=>'<button class="rank" data-route="'+i+'" aria-pressed="'+(focus===r)+'"><b>'+
-    esc(r.name)+'</b><small>'+esc(guessed(r))+' → '+esc(r.place)+(r.answer?.inside?' · Inside':r.answer?.pin?'':' · '+esc(r.source))+
+    esc(r.name)+'</b><small>'+esc(guessed(r))+' → '+esc(r.place)+' · '+routeStatus(r)+
     '</small><small>'+fmt(r.distanceKm)+' km off · '+points(r.locationScore,5000)+' pts</small></button>').join('')||
     '<p>No saved map guesses for this selection.</p>';
   $('rank').querySelectorAll('button').forEach(b=>b.onclick=()=>selectRoute(b.dataset.route));
@@ -130,6 +182,11 @@ function drawRoutes(land,rows){
 function selectRoute(index){
   const row=routeRows[index];
   focus=focus===row?null:row;
+  if(focus){
+    const [x,y]=[row.guess.lng,row.guess.lat], [u,v]=routeEnd(row)||[x,y];
+    const width=Math.min(360,Math.max(row.answer?.outline?50:12,Math.abs(x-u)*1.5,Math.abs(y-v)*3.6));
+    extent=[(x+u-width)/2,-(y+v)/2-width*75/360,width,width*150/360];
+  }else extent=root;
   view='Artifacts';sort='Newest first';draw();
 }
 

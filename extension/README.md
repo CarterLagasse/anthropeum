@@ -40,17 +40,22 @@ anything. Click **Submit** when you're ready to save.
 
 ### Check location capture
 
-**Check capture without saving** reports how many territory labels and map
+**Check capture without saving** reports how many outlines, territory labels and map
 results were verified. An inside guess counts as verified. A miss needs a
-boundary pin that matches the recorded distance. Missing pins stay hidden.
+boundary pin that matches the recorded distance. Missing pins may appear as hollow estimates on the daily map.
 You can submit the same game again today to fill gaps.
 
-### Recover recent games
+### Recover past games
 
-With Anthropeum open, click **Save missing details from the past two days**
-on Scores. This writes to GitHub immediately. It only fills missing details for
-matching ten-round records. Older results may have expired. Recovery can add
-labels, date ranges and inside flags, but the saved results lack boundary pins.
+1. Leave Anthropeum open and click **Check all past games** on Scores. This
+   read-only scan reports the compact record count and earliest available date.
+2. With GitHub connected, the scan also compares games with your saved scorecards.
+3. Click **Save missing details** to publish the matching rounds, including
+   guesses, to GitHub. Leave Scores open until the update finishes.
+
+Compact records contain scores, guesses and errors. They lack museum links,
+territory shapes and answer pins. Games recovered without links appear in
+Archive only. Full records can also supply territory labels and dates.
 
 ## Update after a git pull
 

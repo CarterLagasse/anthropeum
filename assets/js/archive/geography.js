@@ -35,13 +35,14 @@ function enrich(r,obj){
   const dates=gamePeriod(r);
   const a=dates?r.answer.beginYear:obj.objectBeginDate,b=dates?r.answer.endYear:obj.objectEndDate??a;
   const territory=gamePlace(r);
-  const match=locate({region:r.answer?.polity,culture:r.answer?.culture});
+  const polity=locate({region:r.answer?.polity});
+  const match=polity.point?polity:locate({culture:r.answer?.culture});
   const geo=match.point?{...match,evidence:'Estimated from game label'}:locate(obj);
   const place=territory||geo.country||geo.region;
   const source=r.answer?.polity?'Game territory':territory?'Game culture':geo.evidence;
   const year=Number.isFinite(a)&&Number.isFinite(b)&&(dates||a||b)?Math.round((a+b)/2):null;
   return {...r,...geo,place,source,year,era:era(year),century:period(year),medium:medium(obj.medium||obj.classification),
-    type:obj.classification?.split('-')[0]||obj.objectName||unknown,name:obj.title||'Museum record',
+    type:obj.classification?.split('-')[0]||obj.objectName||unknown,name:obj.title||obj.objectName||obj.classification||(r.artifactId?'Archived round '+r.round:'Museum record'),
     date:dates||obj.objectDate||'Undated',culture:r.answer?.culture||obj.culture,material:obj.medium};
 }
 function inside(ring,x,y){

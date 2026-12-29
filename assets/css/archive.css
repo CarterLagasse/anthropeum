@@ -47,6 +47,12 @@ table{border-collapse:collapse;width:100%;font-size:13px;text-align:right;white-
 @media(max-width:850px){.mapgrid{gap:14px}#rank{height:170px}#legend{row-gap:8px}}
 #rank .rank[aria-pressed=true]{background:var(--wash)}
 #rank .rank b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.route-line{pointer-events:none;stroke-width:1.8;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
-#legend .origin{background:var(--accent)}
+.route-line{pointer-events:none;stroke-width:2.3;stroke-linecap:round;stroke-dasharray:1 5;vector-effect:non-scaling-stroke}
+#legend .origin{background:var(--blue);border:1px solid var(--ink)}
+#legend .diamond{transform:rotate(45deg);border-radius:1px;background:var(--accent);border:1px solid var(--ink)}
+#legend .estimate{background:transparent;border:2px solid var(--accent)}
 #legend .guess{border:2px solid var(--ink)}
+
+#map .territory{cursor:pointer;fill-opacity:.38;stroke-width:1.25;stroke-linejoin:round}
+#map .territory:hover{fill-opacity:.62}
+#map .territory path:hover{stroke:inherit;stroke-width:2px}

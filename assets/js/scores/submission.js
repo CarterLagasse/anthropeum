@@ -95,6 +95,7 @@ function answerFields(a,guess,distanceKm) {
     answer.beginYear=a.beginYear;
     answer.endYear=a.endYear;
   }
+  if(validOutline(a.outline))answer.outline=a.outline;
   const {lat,lng}=a.pin||{};
   if(answer.inside===false && Number.isFinite(lat)&&Math.abs(lat)<=90 && Number.isFinite(lng)&&Math.abs(lng)<=180){
     const rad=Math.PI/180;
@@ -117,12 +118,12 @@ function mergeAnswers(prior,next){
 function coverage(rows){
   const labels=rows.filter(r=>r.answer?.polity).length;
   const resolved=rows.filter(r=>r.answer?.inside===true||r.answer?.pin).length;
-  return labels+'/10 territory labels, '+resolved+'/10 verified map results.'+
-    (resolved<10?' Missing endpoints are hidden. Reload the extension and retry today if needed.':'');
+  return rows.filter(r=>r.answer?.outline).length+'/10 territory outlines, '+labels+'/10 territory labels, '+resolved+'/10 verified map results.'+
+    (resolved<10?' Missing endpoints may use estimated directions. Reload the extension and retry today if needed.':'');
 }
 
-function statsRecord(game, result) {
-  const record = linkRecord(game.date, result.links);
+function statsRecord(game, result, statsOnly=false) {
+  const record = statsOnly?{}:linkRecord(game.date, result.links);
   const valid = (x,limit) => Number.isInteger(x) && Math.abs(x)<=limit;
   const check = ok => { if (!ok) throw Error('stats'); };
   check(result.date === game.date && result.score === game.score && result.tiles === game.tiles);
@@ -204,8 +205,9 @@ function archiveWarning(code, saved=true) {
 }
 
 function updatePreview() {
-  $('recover-games').hidden = $('museum-status').dataset.history!=='true';
-  $('recover-games').disabled = capturing || saving || !githubToken;
+  $('recover-games').hidden = $('museum-status').dataset.history!=='archive';
+  $('save-recovered').disabled = capturing || saving || !githubToken;
+  $('recover-games').disabled = capturing || saving;
   $('capture-check').hidden = !automatic();
   $('capture-check').disabled = capturing || saving;
   const text = $('score-input').value;
@@ -270,7 +272,7 @@ $('capture-check').addEventListener('click', async () => {
 });
 
 // Explicit recovery only. Never create an old game or infer its links.
-async function recoverDay(date){
+async function recoverDay(date,save=true){
   const rows=await captureLinks({date,history:true});
   if(!Array.isArray(rows)||rows.length!==10)return 0;
   const path='/contents/data/'+gamePath(date);
@@ -279,37 +281,74 @@ async function recoverDay(date){
   if(!response.ok)throw Error();
   const file=await response.json();
   const game=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))));
-  if(!file.sha||game.date!==date||game.version!==1||game.rounds?.length!==10)return 0;
+  if(!file.sha||game.date!==date||game.version!==1||!Array.isArray(game.rounds)||![0,10].includes(game.rounds.length))return 0;
   const links=game.rounds.map(r=>r.url);
   const original=parseShareText(game.scorecard);
   if(original.date!==date||original.score!==game.score||original.tiles!==game.tiles||original.pct!==game.percentile)return 0;
-  const incoming=statsRecord(game,{...game,links,rounds:rows}).rounds.map((r,i)=>museumRound(r,links[i],i));
-  if(!sameRounds(game.rounds,incoming))return 0;
+  const statsOnly=!links.length||links.includes(null);
+  const ids=rows.map(r=>typeof r.artifactId==='string'||Number.isSafeInteger(r.artifactId)?String(r.artifactId):'');
+  if(statsOnly&&(new Set(ids).size!==10||ids.some(id=>!id.trim()||id.length>150)))return 0;
+  const incoming=statsRecord(game,{...game,links,rounds:rows},statsOnly).rounds.map((r,i)=>!links[i]?
+    {round:i+1,url:null,museum:null,museumId:null,artifactId:ids[i],...r}:museumRound(r,links[i],i));
   const before=JSON.stringify(game);
-  mergeAnswers(game.rounds,incoming);
+  if(game.rounds.length){
+    if(!sameRounds(game.rounds,incoming)||statsOnly&&game.rounds.some((r,i)=>!r.url&&r.artifactId!==ids[i]))return 0;
+    mergeAnswers(game.rounds,incoming);
+  }else game.rounds=incoming;
   if(before===JSON.stringify(game))return 0;
-  const content=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(game,null,2)+'\n')));
+  if(!save)return 1;
+  if(date>=todayISO())return 0;
+  const content=encodeGame(JSON.stringify(game,null,2)+'\n');
   const saved=await github(path,{method:'PUT',body:JSON.stringify({branch:'main',sha:file.sha,content,message:'Add missing game details for '+date})});
   if(!saved.ok)throw Error();
   return 1;
 }
-$('recover-games').addEventListener('click',async()=>{
-  if(capturing||saving||!githubToken)return;
+// Chunk large map records to avoid the browser's argument count limit.
+function encodeGame(json){
+  const bytes=new TextEncoder().encode(json);
+  let str='';
+  for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(str);
+}
+let recoverable=[];
+async function checkHistory(save){
+  if(capturing||saving||(save&&!githubToken))return;
   saving=true;
   updatePreview();
   $('archive-warning').textContent='';
-  setAddStatus('Checking recent completed games...');
+  $('save-recovered').hidden=true;
+  setAddStatus('Checking saved game history...');
   let count=0,failed=0;
-  const today=Date.parse(todayISO());
   try{
-    for(const days of [1,2]){
-      const date=new Date(today-days*86400000).toISOString().slice(0,10);
-      try{count+=await recoverDay(date)}catch{failed++}
+    const scan=save?null:await captureLinks({date:'scan',history:true});
+    const dates=save?recoverable:scan?.dates;
+    const compact=scan?.compact||[];
+    if(!Array.isArray(dates))return setAddStatus('Open Anthropeum in this browser and reload the extension to check past games.','bad');
+    const past=[...new Set(dates.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d<todayISO()))];
+    recoverable=[];
+    const summary='Found '+past.length+' past games in this browser. '+compact.length+' compact records'+
+      (compact.length?' dating back to '+compact[0]:'')+'. ';
+    if(!githubToken)return setAddStatus(summary+'Connect GitHub to compare these games to saved scorecards. Nothing saved.','good');
+    for(const date of past){
+      if(save&&count)await new Promise(resolve=>setTimeout(resolve,1100));
+      setAddStatus((save?'Saving ':'Checking ')+date+'...');
+      try{
+        if(await recoverDay(date,save)){
+          count++;
+          if(!save)recoverable.push(date);
+        }
+      }catch{failed++}
     }
-    setAddStatus('Updated '+count+' of 2 past games. '+(failed?'Some records could not be verified. Retry later.':
-      'Only matching games still stored in an open Anthropeum browser profile can be updated.'),failed?'bad':'good');
+    $('save-recovered').hidden=!recoverable.length;
+    $('save-recovered').textContent='Save missing details for '+count+(count===1?' game':' games');
+    const report=save?'Updated '+count+' of '+past.length+' games.':
+      summary+
+      (count?count+' matching games can gain details, including public guess coordinates.':'No recoverable additions found.')+' Nothing saved.';
+    setAddStatus(report+(failed?' Could not check or update '+failed+' games.':'')+' Only existing scorecards with matching totals and tiles can be filled.',failed?'bad':'good');
   }finally{saving=false;updatePreview()}
-});
+}
+$('recover-games').addEventListener('click',()=>checkHistory(false));
+$('save-recovered').addEventListener('click',()=>checkHistory(true));
 
 $('score-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -381,7 +420,7 @@ $('score-form').addEventListener('submit', async e => {
     if(file&&warning){setAddStatus('');return archiveWarning(warning)}
     const json=JSON.stringify(record,null,2)+'\n';
     if(previous!==JSON.stringify(record)){
-      const content=btoa(String.fromCharCode(...new TextEncoder().encode(json)));
+      const content=encodeGame(json);
       const body=JSON.stringify({branch:'main',sha:file?.sha,message:'Save game for '+game.date,content});
       setAddStatus('Saving game...');
       for(let attempt=1;attempt<=3;attempt++){

@@ -42,6 +42,38 @@ class Archive(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(dict(game, rounds=[dict(row, answer={**row['answer'], **change})]+game['rounds'][1:]))
 
+    def test_compact_history(self):
+        game = sample()
+        for row in game["rounds"]:
+            row.update(url=None, museum=None, museumId=None, artifactId=str(row["round"]))
+        self.path.write_text(json.dumps(game))
+        build(self.root)
+        self.assertEqual(json.loads((self.root/"data/generated/gallery.json").read_text()), [])
+        self.assertEqual(json.loads((self.root/"data/generated/dates.json").read_text()), [game["date"]])
+        game["rounds"][0]["artifactId"] = "2"
+        with self.assertRaises(ValueError):
+            validate(game)
+
+    def test_partial_links(self):
+        game = sample()
+        game["rounds"][0].update(url=None, museum=None, museumId=None, artifactId="unknown")
+        self.path.write_text(json.dumps(game))
+        build(self.root)
+        self.assertEqual(json.loads((self.root/"data/generated/gallery.json").read_text()), [game["date"]])
+        game["rounds"][0]["museumId"] = 1
+        with self.assertRaises(ValueError):
+            validate(game)
+
+    def test_outlines(self):
+        game = sample()
+        row = game["rounds"][0]
+        row["answer"] = {"outline": ["0,0 200,0 0,200"]}
+        validate(game)
+        for bad in [[], ["0,0"], ["0,0 0,9900 0,100"], ["0,0 bad 1,2"]]:
+            row["answer"]["outline"] = bad
+            with self.assertRaises(ValueError):
+                validate(game)
+
     def test_indexes(self):
         for rounds in ([], sample()["rounds"]):
             game = dict(sample(), rounds=rounds)

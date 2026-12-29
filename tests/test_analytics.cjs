@@ -56,5 +56,14 @@ run(`const recorded=enrich({...miss,answer:{polity:'Example',beginYear:-300,endY
 assert.equal(run('recorded.year'),-200);
 assert.equal(run('recorded.place'),'Example');
 assert.equal(run('missPairs([recorded],true)[0].actual'),'Example');
-assert.equal(run('svg.innerHTML.split("route-line").length-1'),1);
+assert.equal(run('svg.innerHTML.split("route-line").length-1'),2);
 assert.ok(run('svg.innerHTML.includes(\'x2="40" y2="-10"\')'));
+assert.equal(run('routeEnd({...recorded,answer:{inside:true}})'),null);
+assert.equal(run('routeEnd({...recorded,point:null,answer:null})'),null);
+assert.equal(run('routeStatus(recorded)'),'Game boundary');
+assert.equal(run('routeStatus({...recorded,answer:null})'),'Estimated direction');
+assert.ok(Math.abs(run('routeEnd({guess:{lat:0,lng:0},distanceKm:111.195,point:[10,0]})[0]')-1)<0.00001);
+
+assert.equal(run("territoryPaths(['0,0 100,0 0,100;0,0 10,0 0,10'])[0]"),'M0,0L1,0L0,-1ZM0,0L0.1,0L0,-0.1Z');
+assert.equal(run("validOutline(['0,0 invalid 0,100'])"),false);
+assert.equal(run("territoryPaths(['17900,0 -17900,0 17900,100'])[0]"),'M179,0L181,0L179,-1Z');

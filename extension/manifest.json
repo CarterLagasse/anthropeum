@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Anthropeum score capture",
-  "version": "3.2.0",
+  "version": "3.4.1",
   "description": "Read your score, round statistics, guesses and museum links from your completed Anthropeum scoreboard when you submit a score.",
   "permissions": [
     "scripting"

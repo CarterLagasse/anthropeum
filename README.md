@@ -4,7 +4,7 @@
 
 Each game has one permanent JSON file in `data/games/YYYY/YYYY-MM-DD.json`. The
 `scorecard` field contains the full three-line share card, including emoji.
-Detailed games also contain ten museum links, scores, errors and guesses in round order.
+Detailed games include round scores, errors and guesses. Games captured from the scoreboard also include museum links and available territory outlines.
 
 ## Save a game
 

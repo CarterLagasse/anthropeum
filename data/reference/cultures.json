@@ -17,6 +17,13 @@
     "german": "Germany"
   },
   "areas": [
+    {"pattern":"rome or florence","region":"Southern Europe","point":[11.25,43.77]},
+    {"pattern":"bijapur","region":"Southern Asia","point":[75.71,16.83]},
+    {"pattern":"gandhara","region":"Southern Asia","point":[71.6,34]},
+    {"pattern":"tiahuanaco|tiwanaku","region":"Andes","point":[-68.67,-16.55]},
+    {"pattern":"west mexican","region":"Mesoamerica","point":[-104,20.6]},
+    {"pattern":"andhra","region":"Southern Asia","point":[80,16]},
+    {"pattern":"gujarat","region":"Southern Asia","point":[72,23]},
     {
       "pattern": "byzantin|eastern roman",
       "region": "Eastern Mediterranean",

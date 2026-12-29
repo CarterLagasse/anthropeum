@@ -22,7 +22,10 @@
         "lng": 31.414458934475306,
         "year": -1375
       },
-      "vsAverage": 1248
+      "vsAverage": 1248,
+      "answer": {
+        "inside": false
+      }
     },
     {
       "round": 2,
@@ -39,7 +42,10 @@
         "lng": 34.98642809589887,
         "year": 1250
       },
-      "vsAverage": 2707
+      "vsAverage": 2707,
+      "answer": {
+        "inside": false
+      }
     },
     {
       "round": 3,
@@ -56,7 +62,10 @@
         "lng": 20.8514490759286,
         "year": -250
       },
-      "vsAverage": -621
+      "vsAverage": -621,
+      "answer": {
+        "inside": true
+      }
     },
     {
       "round": 4,
@@ -73,7 +82,10 @@
         "lng": -76.97739314757133,
         "year": 1250
       },
-      "vsAverage": -3109
+      "vsAverage": -3109,
+      "answer": {
+        "inside": false
+      }
     },
     {
       "round": 5,
@@ -90,7 +102,10 @@
         "lng": 31.1554686862591,
         "year": -2250
       },
-      "vsAverage": -1044
+      "vsAverage": -1044,
+      "answer": {
+        "inside": true
+      }
     },
     {
       "round": 6,
@@ -107,7 +122,10 @@
         "lng": 74.81149773742513,
         "year": 1625
       },
-      "vsAverage": 1715
+      "vsAverage": 1715,
+      "answer": {
+        "inside": false
+      }
     },
     {
       "round": 7,
@@ -124,7 +142,10 @@
         "lng": -97.71662382688964,
         "year": 875
       },
-      "vsAverage": 3367
+      "vsAverage": 3367,
+      "answer": {
+        "inside": false
+      }
     },
     {
       "round": 8,
@@ -141,7 +162,10 @@
         "lng": 35.782249723566,
         "year": 1125
       },
-      "vsAverage": -1165
+      "vsAverage": -1165,
+      "answer": {
+        "inside": false
+      }
     },
     {
       "round": 9,
@@ -158,7 +182,10 @@
         "lng": 34.637663510646405,
         "year": -125
       },
-      "vsAverage": 1394
+      "vsAverage": 1394,
+      "answer": {
+        "inside": false
+      }
     },
     {
       "round": 10,
@@ -175,7 +202,10 @@
         "lng": 119.8290562441855,
         "year": 1125
       },
-      "vsAverage": 655
+      "vsAverage": 655,
+      "answer": {
+        "inside": false
+      }
     }
   ]
 }

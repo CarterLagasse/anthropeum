@@ -2,6 +2,9 @@
 async function collectLinks(expected) {
   if (location.origin !== 'https://anthropeum.com') return 'access';
   // Only keep factual fields from completed results. Never return the artifact object.
+  function longitude(lng){
+    return Number.isFinite(lng)&&Math.abs(lng)>180 ? ((lng+180)%360+360)%360-180 : lng;
+  }
   function savedRounds() {
     let played;
     try { played = JSON.parse(localStorage.getItem('anthropeum:played:v2:' + expected.date)); }
@@ -19,12 +22,69 @@ async function collectLinks(expected) {
       return {
         score:r.totalScore, locationScore:r.geoScore, timeScore:r.timeScore,
         distanceKm:r.distanceKm, yearError:r.yearError,
-        guess:{lat:r.guess?.lat, lng:r.guess?.lng, year:r.guess?.year},
-        vsAverage:null, answer
+        guess:{lat:r.guess?.lat, lng:longitude(r.guess?.lng), year:r.guess?.year},
+        artifactId:a.id, vsAverage:null, answer
       };
     });
   }
-  if (expected?.history) return savedRounds();
+  if (expected?.history) {
+    const full=savedRounds();
+    if(full)return full;
+    try{
+      const day=JSON.parse(localStorage.getItem('anthropeum:archive:v1'))?.[expected.date];
+      if(day?.dayId!==expected.date||!Array.isArray(day.rounds)||day.rounds.length!==10||
+         day.rounds.reduce((sum,r)=>sum+r.total,0)!==day.total)return null;
+      return day.rounds.map(r=>({
+        artifactId:r.id,score:r.total,locationScore:r.geo,timeScore:r.time,
+        distanceKm:r.distanceKm,yearError:r.yearError,vsAverage:null,
+        guess:{lat:r.guess.lat,lng:longitude(r.guess.lng),year:r.guess.year},
+        answer:{inside:r.inPolygon}
+      }));
+    }catch{return null}
+  }
+
+  // Derive display-only rings from the selected map. Never request territory
+  // files or retain features, source properties, or full-resolution geometry.
+  function displayOutline(collection){
+    try{
+      const polygons=[];
+      for(const {geometry:g} of collection.features){
+        if(g?.type==='Polygon')polygons.push(g.coordinates);
+        if(g?.type==='MultiPolygon')for(const polygon of g.coordinates)polygons.push(polygon);
+      }
+      // Snap to progressively coarser grids, preserving exterior/hole grouping.
+      for(const step of [0.02,0.05,0.1,0.25,0.5,1]){
+        const result=[];
+        let size=0;
+        for(const polygon of polygons){
+          const rings=[];
+          for(const ring of polygon){
+            const points=[];
+            let last;
+            for(const [x,y] of ring){
+              if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>180||Math.abs(y)>90)return;
+              const point=Math.round(x/step)*Math.round(step*100)+','+Math.round(y/step)*Math.round(step*100);
+              if(point!==last)points.push(point);
+              last=point;
+            }
+            if(points[0]===points.at(-1))points.pop();
+            if(new Set(points).size<3){
+              if(!rings.length)break;
+              continue;
+            }
+            rings.push(points.join(' '));
+          }
+          if(rings.length){
+            const packed=rings.join(';');
+            size+=packed.length;
+            result.push(packed);
+          }
+          if(size>20000)break;
+        }
+        if(result.length&&result.length<=200&&size<=20000)return result;
+      }
+    }catch{ /* An unsupported rendering should not prevent score capture. */ }
+  }
 
   // Results Atlas supplies a truthPin to the rendered map. Match both the
   // selected review and the original guess before accepting a render.
@@ -39,10 +99,14 @@ async function collectLinks(expected) {
           const map = props?.map?.props ?? props;
           const pin = map?.review?.pin, point = map?.truthPin;
           if (pin?.n !== index+1 || pin.score !== round.score ||
-              pin.guess?.lat !== round.guess.lat || pin.guess?.lng !== round.guess.lng ||
+              pin.guess?.lat !== round.guess.lat || longitude(pin.guess?.lng) !== round.guess.lng ||
               map.answerInfo?.distanceKm !== round.distanceKm) continue;
+          if(!round.answer.outline){
+            const outline=displayOutline(pin.civilization||map.civilization);
+            if(outline)round.answer.outline=outline;
+          }
           if (Number.isFinite(point?.lat) && Number.isFinite(point.lng))
-            return {lat:point.lat,lng:point.lng};
+            return {lat:point.lat,lng:longitude(point.lng)};
         }
       }
     }
@@ -149,10 +213,10 @@ async function collectLinks(expected) {
         href = anchors.map(a => museumLink(a.href)).find(Boolean);
         if (href) {
           const r=summary?.rounds[i];
-          if (atlas && r?.answer.inside===false && r.distanceKm>0) {
+          if (atlas && r) {
             const point=renderedPin(panel,r,i);
-            if (point) r.answer.pin=point;
-            else if (attempt<3) continue;
+            if (point&&r.answer.inside===false&&r.distanceKm>0) r.answer.pin=point;
+            if ((!r.answer.outline||(!point&&r.answer.inside===false)) && attempt<3 && Date.now()<deadline-1950) continue;
           }
           break;
         }
@@ -205,15 +269,31 @@ async function archiveScore({date, score, tiles, stats}) {
   return failure;
 }
 
+function storedDates(today){
+  if(location.origin!=='https://anthropeum.com')return null;
+  const dates=[];
+  for(let i=0;i<localStorage.length;i++){
+    const match=/^anthropeum:played:v2:(\d{4}-\d\d-\d\d)$/.exec(localStorage.key(i));
+    if(match&&match[1]<today)dates.push(match[1]);
+  }
+  let compact=[];
+  try{
+    const records=JSON.parse(localStorage.getItem('anthropeum:archive:v1')||'{}');
+    compact=Object.keys(records).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d<today&&
+      records[d]?.dayId===d&&records[d]?.rounds?.length===10);
+  }catch{ /* Full records may still be available. */ }
+  return {dates:[...new Set([...dates,...compact])].sort().reverse(),compact:compact.sort()};
+}
+
 async function pastRounds(date) {
   const now=new Date();
   const today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date>=today ||
-      ![86400000,172800000].includes(Date.parse(today)-Date.parse(date))) return null;
+  const scan=date==='scan';
+  if (!scan && (!/^\d{4}-\d\d-\d\d$/.test(date) || date>=today)) return null;
   for(const tab of await chrome.tabs.query({url:'https://anthropeum.com/*'})){
     try{
       const [{result}]=await chrome.scripting.executeScript({
-        target:{tabId:tab.id},func:collectLinks,args:[{date,history:true}]
+        target:{tabId:tab.id},func:scan?storedDates:collectLinks,args:scan?[today]:[{date,history:true}]
       });
       if(result) return result;
     }catch{ /* Try another game tab. */ }

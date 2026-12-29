@@ -39,7 +39,7 @@ jobs:
             python -B scripts/import_cards.py
             python -B -m unittest discover -s tests
             python -B scripts/build_indexes.py
-            git add data/games data/generated/scores.json data/generated/dates.json
+            git add data/games data/generated/scores.json data/generated/dates.json data/generated/gallery.json
             git add -u -- .
             git diff --cached --quiet && exit 0
             git commit -qm "Refresh game indexes"

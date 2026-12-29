@@ -14,7 +14,7 @@ function illustration(i){
 let fictional=demo;
 let view='gallery',records=[];
 function card(a){
-  const image=fictional?illustration(a.round-1):!a.image?'<div class="copy">Open the museum link for images</div>':`<img loading="lazy" alt="${esc(a.name)}" src="${esc(a.image)}">`;
+  const image=fictional?illustration(a.round-1):!a.source?'':!a.image?'<div class="copy">Open the museum link for images</div>':`<img loading="lazy" alt="${esc(a.name)}" src="${esc(a.image)}">`;
   const coords=a.latitude==null?'':` · ${esc(a.latitude)}°, ${esc(a.longitude)}°`;
   const source=/^https:\/\//i.test(a.source)?`<a href="${esc(a.source)}" rel="noreferrer">View museum record ↗</a>`:'';
   const body=`<article>${image}<div class="copy"><div class="meta">${esc(a.place||'Location unknown')}</div><h2>${esc(a.name)}</h2><small>${esc(a.date||'Undated')}${coords}</small><p>${esc(a.description)}</p><small>${esc(a.attribution)} ${source}</small></div></article>`;
@@ -37,6 +37,7 @@ let showToday=local;
 const validDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d));
 const released=d=>validDate(d)&&(d<today||(d===today&&showToday));
 async function details(source,index){
+  if(source===null)return {source,round:index+1,name:'Unidentified object',description:'Round statistics saved. No verified museum link.'};
   if(!source.startsWith(metBase)){
     return {source,round:index+1,name:'Cleveland Museum of Art',description:source.split('/').pop()};
   }
@@ -94,8 +95,9 @@ async function load(){
     if(run!==generation)return;
     records=results.map(withGame);
     const failed=records.filter(a=>a.unavailable).length;
+    const unlinked=links.filter(l=>!l).length;
     $('note').textContent='GitHub \u00b7 Museum links'+
-      (failed?' \u00b7 '+failed+' records showing links only':'');
+      (unlinked?' · '+unlinked+' unverified museum link':'')+(failed?' \u00b7 '+failed+' records showing links only':'');
     render();
   }catch{if(run===generation)$('note').textContent='Could not load this game.'}
 }
@@ -107,7 +109,7 @@ function options(dates,selected){
 async function init(knownDates){
   render();
   try{
-    const index=knownDates ?? (demo?[]:await read('generated/dates.json'));
+    const index=knownDates ?? (demo?[]:await read('generated/gallery.json'));
     if(!demo&&!showToday&&index.includes(today)){
       const reveal=$('reveal');
       reveal.hidden=false;
@@ -133,7 +135,7 @@ async function init(knownDates){
       download.disabled=true;
       try{
         const data=[];
-        for(const date of dates)data.push({date,links:await dayLinks(date)});
+        for(const date of dates)data.push({date,links:(await dayLinks(date)).links});
         const file=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
         const a=document.createElement('a');
         a.download='museum-links.json';a.href=URL.createObjectURL(file);a.click();

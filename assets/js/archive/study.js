@@ -33,8 +33,8 @@ function studyExamples(items,place){
     const detail=place?[r.place||r.country||r.region,r.source||r.evidence,fmt(r.distanceKm)+' km off']:
       [r.date,fmt(r.yearError)+' years off'];
     if(!place&&Number.isFinite(r.guess?.year))detail.push('Guessed '+yearLabel(r.guess.year)+' – '+yearLabel(r.guess.year+250));
-    return '<a target="_blank" rel="noopener noreferrer" href="'+esc(r.link)+'">'+esc(r.name)+' ↗<small>'+
-      esc([r.day,...detail].join(' · '))+' · '+points(r[metric],5000)+' pts</small></a>';
+    return (r.link?'<a target="_blank" rel="noopener noreferrer" href="'+esc(r.link)+'">'+esc(r.name)+' ↗':'<div>'+esc(r.name))+'<small>'+
+      esc([r.day,...detail].join(' · '))+' · '+points(r[metric],5000)+' pts</small>'+(r.link?'</a>':'</div>');
   }).join('')+'</div>';
 }
 function studyRanking(rows,place){

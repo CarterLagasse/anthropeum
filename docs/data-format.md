@@ -44,6 +44,44 @@ records without this object remain valid.
   It is specific to the guess. Its great-circle distance from the guess must
   match `distanceKm` within 100 metres using a 6,371 km Earth radius.
 
-Resubmitting a matching completed game fills missing fields only. Recovery of
-past games requires all ten saved scores, guesses and errors to match the
-existing GitHub record. It cannot recover rendered boundary pins from storage.
+- `outline` stores up to 200 simplified polygons per round, capped at 20,000
+  characters. Each polygon is one string of space-separated longitude,latitude
+  pairs in hundredths of a degree. Semicolons separate outer rings and holes.
+  Outlines are display-only. Scoring and pin validation use the game's values.
+
+## Past games
+
+Recovery scans full records and the browser's `anthropeum:archive:v1` object.
+It only adds data to existing scorecards after checking the date, total, tile
+bands and component scores. When rounds exist, guesses and errors must match
+as well. History cannot restore rendered boundary pins or territory outlines.
+
+Each unresolved round retains a string `artifactId` with null `url`, `museum`
+and `museumId`. Other rounds on the same day can have verified museum links.
+The archive uses `dates.json` for all detailed games. The gallery uses
+`gallery.json` for games with at least one museum link.
+
+## Historical import through December 28, 2026
+
+The one-time import matched 133 scorecards by date, score and tile order. Ten
+longitudes were wrapped to the equivalent point within ±180°. The game supplied
+the guesses, scores, errors and inside flags. No missing comparisons, boundary
+pins or historical borders were inferred for storage.
+
+All 30 previously linked round IDs agreed with the Met object numbers. The
+import used this correspondence only for IDs in the Met's public catalog.
+Of 1,330 rounds, 1,328 have catalog matches, including the 30 original links.
+One ID on November 27 and one on December 4 remain unlinked. The extension's
+normal compact recovery does not automatically convert IDs to museum links.
+
+August 18 had no browser record. August 22 conflicted with the saved score.
+Both remain score-only. Four dates without original scorecards were excluded.
+
+`data/reference/historical-met.json` is a filtered, reformatted subset of
+[The Met's CC0 Open Access catalog](https://github.com/metmuseum/openaccess).
+It contains catalog labels, geography, material and dates keyed by object ID.
+Archive and Study use these fields to avoid one network request per historical
+object. Gallery loads live museum records for the selected day. No images or
+descriptions are bundled. Catalog dates can differ from game dates. In 52
+linked rounds the catalog date range does not reproduce the saved year error.
+Always use the recorded error for performance statistics.

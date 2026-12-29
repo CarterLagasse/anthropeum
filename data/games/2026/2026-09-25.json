@@ -6,5 +6,206 @@
   "tiles": "YYYGYYRGBG",
   "scorecard": "Anthropeum.com · Sep 25 2026\n🟨🟨🟨🟩🟨🟨🟥🟩🟦🟩\n55,964 · top 61% of players today!\n",
   "vsAverage": null,
-  "rounds": []
+  "rounds": [
+    {
+      "round": 1,
+      "score": 3158,
+      "locationScore": 687,
+      "timeScore": 2471,
+      "guess": {
+        "lat": 27.847947727066654,
+        "lng": 83.45214843750001,
+        "year": 1375
+      },
+      "distanceKm": 3968.5694456147376,
+      "yearError": 705,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 65397,
+      "url": "https://www.metmuseum.org/art/collection/search/65397",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 2,
+      "score": 4018,
+      "locationScore": 830,
+      "timeScore": 3188,
+      "guess": {
+        "lat": 0.790225158270254,
+        "lng": 113.64257812500001,
+        "year": 1375
+      },
+      "distanceKm": 3591.8573003896563,
+      "yearError": 450,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 39325,
+      "url": "https://www.metmuseum.org/art/collection/search/39325",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 3,
+      "score": 4625,
+      "locationScore": 9,
+      "timeScore": 4616,
+      "guess": {
+        "lat": 32.58534440142884,
+        "lng": 55.94238281250001,
+        "year": 1500
+      },
+      "distanceKm": 12633.690137683048,
+      "yearError": 80,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 307833,
+      "url": "https://www.metmuseum.org/art/collection/search/307833",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 4,
+      "score": 8282,
+      "locationScore": 3282,
+      "timeScore": 5000,
+      "guess": {
+        "lat": 33.50498809945506,
+        "lng": 130.59448242187503,
+        "year": 1625
+      },
+      "distanceKm": 842.1809389368991,
+      "yearError": 0,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 36155,
+      "url": "https://www.metmuseum.org/art/collection/search/36155",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 5,
+      "score": 5047,
+      "locationScore": 47,
+      "timeScore": 5000,
+      "guess": {
+        "lat": 11.609995177941853,
+        "lng": -0.43945312500000006,
+        "year": 1625
+      },
+      "distanceKm": 9321.580365294434,
+      "yearError": 0,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 501249,
+      "url": "https://www.metmuseum.org/art/collection/search/501249",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 6,
+      "score": 5357,
+      "locationScore": 1364,
+      "timeScore": 3993,
+      "guess": {
+        "lat": 29.61294368703149,
+        "lng": 79.1015625,
+        "year": 1125
+      },
+      "distanceKm": 2597.353922595568,
+      "yearError": 225,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 65556,
+      "url": "https://www.metmuseum.org/art/collection/search/65556",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 7,
+      "score": 1186,
+      "locationScore": 42,
+      "timeScore": 1144,
+      "guess": {
+        "lat": -6.228865935329923,
+        "lng": -76.20117187500001,
+        "year": 875
+      },
+      "distanceKm": 9549.018073177467,
+      "yearError": 1475,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 258449,
+      "url": "https://www.metmuseum.org/art/collection/search/258449",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 8,
+      "score": 6773,
+      "locationScore": 1773,
+      "timeScore": 5000,
+      "guess": {
+        "lat": 37.02165669825347,
+        "lng": 30.058593750000004,
+        "year": 500
+      },
+      "distanceKm": 2074.0655103759677,
+      "yearError": 0,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 468706,
+      "url": "https://www.metmuseum.org/art/collection/search/468706",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 9,
+      "score": 9731,
+      "locationScore": 4731,
+      "timeScore": 5000,
+      "guess": {
+        "lat": 32.69488446993439,
+        "lng": 35.77148437500001,
+        "year": -1000
+      },
+      "distanceKm": 110.61970885910928,
+      "yearError": 0,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 324009,
+      "url": "https://www.metmuseum.org/art/collection/search/324009",
+      "answer": {
+        "inside": false
+      }
+    },
+    {
+      "round": 10,
+      "score": 7787,
+      "locationScore": 2787,
+      "timeScore": 5000,
+      "guess": {
+        "lat": -6.185302035691722,
+        "lng": -76.20117187500001,
+        "year": 1250
+      },
+      "distanceKm": 1169.0211223170431,
+      "yearError": 0,
+      "vsAverage": null,
+      "museum": "met",
+      "museumId": 312719,
+      "url": "https://www.metmuseum.org/art/collection/search/312719",
+      "answer": {
+        "inside": false
+      }
+    }
+  ]
 }

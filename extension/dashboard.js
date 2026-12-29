@@ -1,7 +1,7 @@
 // Only the score dashboard requests capture. The GitHub token stays there.
 const statusLine = document.getElementById('museum-status');
 if (statusLine && statusLine.dataset.capture === '2') {
-  statusLine.dataset.history = 'true';
+  statusLine.dataset.history = 'archive';
   statusLine.dataset.connected = 'true';
   const stats = statusLine.dataset.stats === '3';
   if (stats) statusLine.dataset.auto = 'true';

@@ -54,8 +54,8 @@ function panel(rows){
       list.sort((a,b)=>(b[k]??-1)-(a[k]??-1));
     }
     html+=list.length?table(['Artifact','Origin','Period','Location','Time','Score','vs. avg','km off','Years off','Guessed year'],list.map(r=>[
-      '<a target="_blank" rel="noopener noreferrer" href="'+esc(r.link)+'">'+esc(r.name)+'</a><small>'+r.day+' · '+esc(r.type)+'</small>',
-      esc(r.place)+'<small>'+esc(r.source)+'</small>',esc(r.date),points(r.locationScore,5000),points(r.timeScore,5000),
+      (r.link?'<a target="_blank" rel="noopener noreferrer" href="'+esc(r.link)+'">'+esc(r.name)+'</a>':esc(r.name))+'<small>'+r.day+' · '+esc(r.type)+'</small>',
+      esc(r.place)+'<small>'+esc(r.source)+'</small>',esc(r.date)+(gamePeriod(r)||r.date==='Undated'?'':'<small>Museum estimate</small>'),points(r.locationScore,5000),points(r.timeScore,5000),
       '<strong>'+points(r.score)+'</strong>',(r.vsAverage>0?'+':'')+fmt(r.vsAverage),fmt(r.distanceKm),fmt(r.yearError),r.guess?yearLabel(r.guess.year):'—'
     ])):'<p>No matching artifacts.</p>';
   }else if(view==='Time periods'){

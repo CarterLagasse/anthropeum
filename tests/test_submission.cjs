@@ -21,7 +21,7 @@ const file=text=>({ok:true,json:async()=>({sha:'original',content:Buffer.from(te
 const context=vm.createContext({
   location:{hostname:"localhost"},Date:LocalDate,atob,TextDecoder,document,window,innerWidth:1100,addEventListener(){},TextEncoder,btoa,
   MessageChannel,setTimeout,clearTimeout,localStorage:{getItem:()=> 'test-only'},
-  chrome:{runtime:{sendMessage:async msg=>{messages.push(msg);return result}}},
+  chrome:{runtime:{sendMessage:async msg=>{messages.push(msg);return msg.date==='scan'?{dates:['2000-12-31'],compact:['2000-12-31']}:result}}},
   fetch:async(url,opts)=>{
     assert.match(url,/contents\/data\/games\/\d{4}\/\d{4}-\d\d-\d\d\.json/);
     const path=url.split('?')[0];
@@ -129,9 +129,24 @@ const current=()=>[...files.values()][0];
   const priorPath=[...files.keys()][0].replace('2001/2001-01-01','2000/2000-12-31');
   files.set(priorPath,prior);
   result=result.rounds;
-  assert.equal(await run("recoverDay('2000-12-31')"),1);
+  const beforeScan=puts;
+  await elements['recover-games'].click();
+  assert.equal(puts,beforeScan);
+  assert.equal(elements['save-recovered'].hidden,false);
+  assert.match(elements['add-status'].textContent,/2000-12-31/);
+  await elements['save-recovered'].click();
+  assert.equal(puts,beforeScan+1);
   assert.equal(files.get(priorPath).rounds[0].answer.polity,'Example');
   assert.equal(files.get(priorPath).scorecard,past);
   assert.equal(await run("recoverDay('2000-12-31')"),0);
+  files.set(priorPath,{...prior,rounds:[],vsAverage:null});
+  result=stats.rounds.map((r,i)=>({...r,artifactId:i,answer:{inside:false}}));
+  assert.equal(await run("recoverDay('2000-12-31',false)"),1);
+  assert.equal(files.get(priorPath).rounds.length,0);
+  assert.equal(await run("recoverDay('2000-12-31')"),1);
+  assert.equal(files.get(priorPath).rounds[0].url,null);
+  assert.equal(files.get(priorPath).rounds[0].artifactId,'0');
+  assert.equal(await run("recoverDay('2000-12-31')"),0);
+  assert.equal(run("encodeGame('x'.repeat(210000)).length"),280000);
   console.log('Unified submissions, retries and scorecard checks passed');
 })();

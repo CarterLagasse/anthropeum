@@ -34,3 +34,16 @@ function gamePeriod(row){
   const label=y=>y<0?(-y)+' BCE':y+' CE';
   return a===b?label(a):label(a)+' – '+label(b);
 }
+
+function validOutline(outline){
+  if(!Array.isArray(outline)||!outline.length||outline.length>200)return false;
+  let size=0;
+  return outline.every(poly=>typeof poly==='string'&&(size+=poly.length)<=20000&&poly.split(';').every(ring=>{
+    const points=ring.split(' ');
+    return points.length>=3&&points.every(pair=>{
+      if(!/^-?\d{1,5},-?\d{1,4}$/.test(pair))return false;
+      const [x,y]=pair.split(',').map(Number);
+      return Math.abs(x)<=18000&&Math.abs(y)<=9000;
+    });
+  }));
+}

@@ -100,11 +100,14 @@ vm.runInNewContext(source,context);
   }
   panel.__reactFiber$test={get memoizedProps(){
     return {map:{props:{review:{pin:{n:displayed===2?1:displayed,score:7000,guess:{lat:1.25,lng:-40}}},
+      civilization:{features:[{geometry:{type:'MultiPolygon',coordinates:[[[[0,0],[0,2],[2,0],[0,0]]]]}}]},
       answerInfo:{distanceKm:12.4},truthPin:{lat:1.36152,lng:-40}}}};
   }};
   const captured=await context.archiveScore({date:game.date,stats:true});
   assert.equal(captured.rounds[0].answer.polity,'Example');
   assert.equal(captured.rounds[0].answer.pin.lng,-40);
+  assert.equal(captured.rounds[0].answer.outline[0],'0,0 0,200 200,0');
+  assert.equal(captured.rounds[1].answer.outline,undefined);
   assert.equal(captured.rounds[1].answer.pin,undefined);
   assert.equal(captured.rounds[0].answer.beginYear,-100);
   assert.equal(captured.rounds[0].answer.title,undefined);
@@ -139,6 +142,21 @@ vm.runInNewContext(source,context);
   panel.querySelectorAll=()=>[];
   assert.deepEqual({...await context.archiveScore(game)},{code:'links',round:1,reason:'no-anchor'});
   assert.equal(active,6);
+  const keys=['anthropeum:played:v2:1999-01-01','anthropeum:played:v2:2001-01-01','other','anthropeum:progress:v1:1998-01-01'];
+  context.localStorage={length:keys.length,key:i=>keys[i],getItem:key=>key===keys[0]?JSON.stringify({...played,dayId:'1999-01-01'}):null};
+  const compact={'1998-02-01':{dayId:'1998-02-01',total:70000,rounds:played.results.map((r,i)=>({
+    id:'sample-'+i,total:7000,geo:4000,time:3000,yearError:i,distanceKm:12.4,inPolygon:false,guess:r.guess
+  }))}};
+  compact['1998-02-01'].rounds[0].guess={lat:10,lng:225,year:1234};
+  const fullRead=context.localStorage.getItem;
+  context.localStorage.getItem=key=>key==='anthropeum:archive:v1'?JSON.stringify(compact):fullRead(key);
+  assert.deepEqual(Array.from((await context.pastRounds('scan')).dates),['1999-01-01','1998-02-01']);
+  const old=await context.pastRounds('1998-02-01');
+  assert.equal(old[0].artifactId,'sample-0');
+  assert.equal(old[0].guess.lng,-135);
+  assert.equal(old[0].locationScore,4000);
+  assert.equal(old[0].url,undefined);
+  assert.equal((await context.pastRounds('1999-01-01')).length,10);
   tabs.pop();
   assert.equal(await context.collectLinks(game),'rounds');
   console.log('Classic and Atlas scoreboard capture checks passed');

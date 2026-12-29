@@ -16,6 +16,7 @@ const metBase='https://www.metmuseum.org/art/collection/search/';
 function museumLinks(links){
   if(!Array.isArray(links)||links.length!==10)throw Error();
   const clean=links.map(link=>{
+    if(link===null)return null;
     const m=typeof link==='string'&&link.match(/^https:\/\/(?:www\.)?metmuseum\.org\/art\/collection\/search\/([1-9]\d{0,9})\/?$/);
     if(typeof link==='string'&&/^https:\/\/(?:www\.)?clevelandart\.org\/art\/[A-Za-z0-9][\w.-]*\/?$/.test(link)){
       return link.replace('https://clevelandart.org','https://www.clevelandart.org').replace(/\/$/,'');
@@ -23,6 +24,7 @@ function museumLinks(links){
     if(!m)throw Error();
     return metBase+m[1];
   });
-  if(new Set(clean).size!==10)throw Error();
+  const present=clean.filter(Boolean);
+  if(new Set(present).size!==present.length)throw Error();
   return clean;
 }
