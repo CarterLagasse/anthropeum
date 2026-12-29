@@ -12,13 +12,18 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>Anthropeum Scores</h1>
-      <p class="lede" id="lede"></p>
-    </div>
-    <div><div class="stamp" id="stamp"></div><nav aria-label="Main" style="display:flex;gap:8px;margin-top:8px"><strong class="chip" aria-current="page" style="background:var(--accent-wash);color:var(--accent)">Scores</strong><a class="chip" style="text-decoration:none" href="archive.html">Archive</a><a class="chip" style="text-decoration:none" href="archive.html#study">Study</a></nav></div>
+  <header class="page-heading">
+    <h1><span>Anthropeum </span>Scores</h1>
+    <nav class="main-tabs" aria-label="Main">
+    <a href="index.html" aria-current="page">Scores</a>
+    <a href="archive.html">Archive</a>
+    <a href="archive.html#study">Study</a>
+    </nav>
   </header>
+  <div class="score-info">
+    <p class="lede" id="lede"></p>
+    <div class="stamp" id="stamp"></div>
+  </div>
 
   <div class="controls" role="group" aria-label="Choose which games to show">
     <span class="label">Show</span>
@@ -63,30 +68,34 @@
       <div class="legend"><span class="item"><i class="swatch-dot"></i>One game</span><span class="item"><i class="swatch-line"></i>7-game average</span></div>
       <div class="chart" id="c-pct" tabindex="0" role="img" aria-label="Daily percentile with a 7-game average. Every value is in the game log table."></div>
     </div>
-    <div class="card">
-      <h2>How hard was the day?</h2>
-      <p class="note">The line uses all games. Above suggests a harder day, below an easier one.</p>
-      <div class="chart" id="c-field" tabindex="0" role="img" aria-label="Score against percentile for each game. Every value is in the game log table."></div>
+    <div class="card share-card">
+      <h2>Tile color distribution</h2>
+      <div id="tile-share"></div>
     </div>
   </section>
 
   <section class="card">
-    <h2>Every scorecard</h2>
+    <h2 id="wall-title">Every scorecard</h2>
     <p class="note">One column per game</p>
     <div class="legend" id="tile-legend"></div>
-    <div class="scroll-x"><div class="chart" id="c-wall" style="min-width:680px"></div></div>
+    <div id="wall-window" role="region" aria-labelledby="wall-title">
+      <div class="chart" id="c-wall" style="min-width:680px"></div>
+    </div>
+    <div id="wall-scroll" hidden>
+      <input id="wall-position" type="range" min="0" step="1" aria-label="Scroll through scorecards" aria-controls="wall-window">
+    </div>
   </section>
 
   <section class="grid-2">
-    <div class="card">
-      <h2>Tile breakdown</h2>
+    <div class="card mix-card">
+      <h2>Color breakdown</h2>
       <div class="legend" id="mix-legend"></div>
       <div class="chart" id="c-mix" tabindex="0" role="img" aria-label="Average number of tiles per game of each colour, by week."></div>
     </div>
     <div class="stack">
       <div class="card">
         <h2>Month by month</h2>
-        <div class="scroll-x" style="margin-top:8px"><table id="t-months"></table></div>
+        <div class="scroll-x months" role="region" aria-label="Month by month" tabindex="0"><table id="t-months"></table></div>
       </div>
       <div class="card">
         <h2>Personal bests</h2>
@@ -97,7 +106,14 @@
 
   <section class="card">
     <h2 id="log-title">Game log</h2>
-    <p class="note">Select a heading to sort. Day difficulty: + harder, − easier.</p>
+    <p class="note">Select a heading to sort.</p>
+    <div popover id="difficulty-help" role="note" aria-label="Day difficulty">
+      <strong>Day difficulty</strong>
+      <p><b>+</b> Harder than usual<br>
+      <b>−</b> Easier than usual<br>
+      <b>0</b> About average</p>
+      <p>The line of best fit across all your games estimates your usual finish for that score. Day difficulty is the difference between that estimate and your actual finish, in percentage points.</p>
+    </div>
     <div class="log" tabindex="0" role="region" aria-label="Game log"><table id="t-log"></table></div>
   </section>
 

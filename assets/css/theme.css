@@ -56,3 +56,53 @@
   --tile-y: #c08a1e;
   --tile-r: #e0607f;
 }
+
+:root { --tabs-height: 54px; }
+.page-heading {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--tabs-height);
+  background: var(--page);
+}
+.main-tabs { display: flex; gap: 8px; }
+@media (max-width: 630px) {
+  .page-heading h1 span { display: none; }
+  .page-heading h1 { font-size: clamp(21px, 6vw, 30px); }
+  .page-heading .main-tabs { gap: 4px; }
+  .page-heading .main-tabs a { font-size: 13px; padding: 7px clamp(5px, 1.8vw, 10px); }
+}
+.main-tabs a {
+  font: 14px/20px var(--body);
+  padding: 8px clamp(6px, 3vw, 12px);
+  text-decoration: none;
+  border-radius: 7px;
+  color: var(--ink);
+  border: 1px solid var(--hair);
+  background: var(--surface);
+}
+.main-tabs a:hover, .main-tabs a[aria-current="page"] {
+  color: var(--accent);
+  background: var(--accent-wash);
+}
+.main-tabs a[aria-current="page"] { border-color: var(--accent); font-weight: 600; }
+
+/* Shared scrollbars for pages, tables, lists and horizontal overflow. */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--accent-wash); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--accent);
+    border: 1px solid var(--accent-wash);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--tile-b); }
+  ::-webkit-scrollbar-corner { background: var(--surface); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--accent) var(--accent-wash); }
+}

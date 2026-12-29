@@ -79,7 +79,24 @@ function drawTables() {
   $('t-bests').innerHTML = '<thead><tr><th class="n">#</th><th>Date</th><th>Tiles</th><th class="n">Score</th><th class="n">Finish</th></tr></thead><tbody>' +
     top.map((g, i) => '<tr'+gameAttrs(g)+'><td class="n">' + (i + 1) + '</td><td class="archived-date">' + displayDate(g.date) + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td></tr>').join('') + '</tbody>';
   drawLog();
+  sizeMonths();
 }
+
+function positionDifficultyHelp(){
+  const popup = $('difficulty-help');
+  const button = document.querySelector('.difficulty-toggle');
+  if (!button || !popup.matches(':popover-open')) return;
+  const rect = button.getBoundingClientRect();
+  const top = rect.bottom + 8;
+  popup.style.left = Math.max(8, Math.min(rect.right, innerWidth - 8) - popup.offsetWidth) + 'px';
+  popup.style.top = (top + popup.offsetHeight <= innerHeight - 8 ? top : Math.max(8, rect.top - popup.offsetHeight - 8)) + 'px';
+}
+$('difficulty-help').addEventListener('toggle', positionDifficultyHelp);
+window.addEventListener('resize', positionDifficultyHelp);
+window.addEventListener('scroll', () => {
+  const popup = $('difficulty-help');
+  if (popup.matches(':popover-open')) popup.hidePopover();
+}, true);
 
 function drawLog() {
   const cols = [
@@ -92,12 +109,13 @@ function drawLog() {
   const bestScore = Math.max(...GAMES.map(g => g.score));
   const sortName = logSort.dir > 0 ? 'ascending' : 'descending';
   $('log-title').textContent = 'Game log · ' + view.length + (view.length === 1 ? ' game' : ' games');
-  $('t-log').innerHTML = '<thead><tr>' + cols.map(c => '<th class="' + c[2] + '"' + (logSort.key === c[0] ? ' aria-sort="' + sortName + '"' : '') + '><button data-k="' + c[0] + '">' + c[1] + (logSort.key === c[0] ? (logSort.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>').join('') + '</tr></thead><tbody>' +
+  const help = '<button type="button" class="difficulty-toggle" aria-label="Explain day difficulty" popovertarget="difficulty-help"><sup>?</sup></button>';
+  $('t-log').innerHTML = '<thead><tr>' + cols.map(c => '<th class="' + c[2] + '"' + (logSort.key === c[0] ? ' aria-sort="' + sortName + '"' : '') + '><button data-k="' + c[0] + '">' + c[1] + (logSort.key === c[0] ? (logSort.dir > 0 ? ' ▲' : ' ▼') : '') + '</button>' + (c[0] === 'vsTypical' ? help : '') + '</th>').join('') + '</tr></thead><tbody>' +
     rows.map(g => {
       const v = Math.round(g.vsTypical);
       return '<tr'+gameAttrs(g)+'><td class="archived-date">' + esc(longLabel(g.date)) + (g.score === bestScore ? '<span class="pill">Best</span>' : '') + '</td><td>' + tileRow(g.tiles) + '</td><td class="n">' + fmt(g.score) + '</td><td class="n">Top ' + g.pct + '%</td><td class="n">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '</td></tr>';
     }).join('') + '</tbody>';
-  $('t-log').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  $('t-log').querySelectorAll('button[data-k]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.k;
     logSort = logSort.key === k ? { key: k, dir: -logSort.dir } : { key: k, dir: k === 'pct' ? 1 : -1 };
     drawLog();
@@ -128,8 +146,24 @@ function drawRanges() {
   });
 }
 
-function drawCharts() { drawScore(); drawPct(); drawField(); drawWall(); drawMix(); }
-function drawAll() { hideTip(); drawSummary(); drawCharts(); drawTables(); }
+function drawCharts() { drawScore(); drawPct(); drawTileShare(); drawWall(); drawMix(); }
+function drawAll() { hideTip(); drawSummary(); drawTables(); drawCharts(); }
+
+// Include the horizontal scrollbar in the height budget on narrow screens.
+function sizeMonths() {
+  const table = $('t-months'), box = table.parentElement;
+  if (table.rows.length <= 6) {
+    box.style.maxHeight = '';
+    return;
+  }
+  const last = table.rows[5];
+  const height = Math.ceil(last.getBoundingClientRect().bottom - table.getBoundingClientRect().top);
+  box.style.maxHeight = (height + box.offsetHeight - box.clientHeight) + 'px';
+}
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(sizeMonths).observe($('t-months').parentElement);
+  new ResizeObserver(() => { if (view?.length) drawMix(); }).observe($('c-mix'));
+}
 
 async function startDashboard(){
   const games=await read('generated/scores.json');

@@ -5,8 +5,9 @@
 <link rel="stylesheet" href="assets/css/theme.css">
 <link rel="stylesheet" href="assets/css/archive.css">
 <link rel="stylesheet" href="assets/css/study.css">
-<nav><b>ANTHROPEUM</b><div class="tools"><a class="pill" href="index.html">Scores</a><a id="archive-tab" class="pill active" aria-current="page" href="#archive">Archive</a><a id="study-tab" class="pill" href="#study">Study</a></div></nav>
-<header><div><h1>Archive</h1><p id="note" role="status">Reading the archive…</p></div><div class="tools"><button id="reveal" hidden>Show today’s collection</button><a href="collection.html" id="gallery">Browse your gallery ↗</a></div></header>
+<header class="page-heading"><h1>Archive</h1>
+<nav class="main-tabs" aria-label="Main"><a class="pill" href="index.html">Scores</a><a id="archive-tab" class="pill active" aria-current="page" href="#archive">Archive</a><a id="study-tab" class="pill" href="#study">Study</a></nav></header>
+<div class="line archive-info"><div><p id="note" role="status">Reading the archive…</p></div><div class="tools"><button id="reveal" hidden>Show today’s collection</button><a href="collection.html" id="gallery">Browse your gallery ↗</a></div></div>
 <main hidden>
 <div class="box">
 <div class="filters">
@@ -20,7 +21,7 @@
 <div id="archive-content">
 <div class="kpis" id="totals"></div>
 <section><div class="line"><h2>Geography</h2><div class="tools">
-<select aria-label="Map layer" id="layer"><option>Location score</option><option id="routes" hidden>My guesses</option><option>Frequency</option><option>Artifact pins</option><option>Heatmap</option><option>Blind spots</option><option>Unexplored</option></select>
+<select aria-label="Map layer" id="layer"><option>Location score</option><option id="routes" hidden>My guesses</option><option>Frequency</option><option>Artifact pins</option><option>Blind spots</option><option>Unexplored</option></select>
 <select id="level" aria-label="Geographic detail"><option>Regions</option><option>Countries</option></select>
 </div></div>
 <div class="mapgrid"><div id="frame"><svg id="map" aria-label="Interactive world map"></svg>

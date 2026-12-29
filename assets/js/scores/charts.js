@@ -127,55 +127,41 @@ function drawPct() {
   });
 }
 
-function drawField() {
-  const el = $('c-field');
-  const W = Math.max(el.clientWidth, 300), H = 280, L = 62, R = 14, T = 14, B = 34;
-  const xs = GAMES.map(g => g.score), ticks = niceTicks(Math.min(...xs), Math.max(...xs), 6);
-  const lo = ticks[0], hi = ticks[ticks.length - 1];
-  const X = v => L + (v - lo) / (hi - lo) * (W - L - R);
-  const Y = v => T + v / 100 * (H - T - B);
-  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
-  [0, 25, 50, 75, 100].forEach(v => {
-    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--hair)"/>';
-    s += '<text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">top ' + v + '%</text>';
+function drawTileShare() {
+  const total = view.reduce((sum, game) => sum + game.tiles.length, 0);
+  const segments = [];
+  let offset = 0;
+  const legend = ORDER.map(color => {
+    const count = view.reduce((sum, game) => sum + game.count(color), 0);
+    const start = offset;
+    offset += count;
+    segments.push('var(--tile-' + color.toLowerCase() + ') ' + start / total * 100 + '% ' + offset / total * 100 + '%');
+    return '<li><span class="t ' + color + '"></span>' + TILE_INFO[color].name +
+      '<span class="tile-count">' + fmt(count) + '</span><strong>' +
+      (count / total * 100).toFixed(1) + '%</strong></li>';
   });
-  ticks.forEach(v => { s += '<text x="' + X(v) + '" y="' + (H - 16) + '" text-anchor="middle">' + v / 1000 + 'k</text>'; });
-  s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 1) + '" text-anchor="middle">Score</text>';
-  // Clip the line to the plot without changing the fitted slope.
-  s += '<defs><clipPath id="field-bounds"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath></defs>';
-  s += '<line clip-path="url(#field-bounds)" x1="' + X(lo) + '" y1="' + Y(fit.at(lo)) + '" x2="' + X(hi) + '" y2="' + Y(fit.at(hi)) + '" stroke="var(--ink)" stroke-width="2"/>';
-  const inView = new Set(view);
-  GAMES.filter(g => !inView.has(g)).forEach(g => { s += '<circle cx="' + X(g.score) + '" cy="' + Y(g.pct) + '" r="3" fill="var(--muted)" fill-opacity=".3"/>'; });
-  view.forEach(g => { s += '<circle cx="' + X(g.score) + '" cy="' + Y(g.pct) + '" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="1"/>'; });
-  const sorted = [...view].sort((a, b) => a.vsTypical - b.vsTypical);
-  const harsh = sorted[0], kind = sorted[sorted.length - 1];
-  [[kind, -9], [harsh, 16]].forEach(([g, dy]) => {
-    const px = X(g.score), a = px > W - R - 70 ? 'end' : px < L + 70 ? 'start' : 'middle';
-    s += '<text class="strong" x="' + px + '" y="' + (Y(g.pct) + dy) + '" text-anchor="' + a + '">' + displayDate(g.date) + '</text>';
-  });
-  s += '<text class="strong" x="' + (L + 8) + '" y="' + (T + 14) + '">Harder day</text>';
-  s += '<text class="strong" x="' + (W - R - 8) + '" y="' + (Y(100) - 8) + '" text-anchor="end">Easier day</text>';
-  s += '<g class="hover" visibility="hidden"><circle r="6" fill="none" stroke="var(--ink)" stroke-width="2"/></g></svg>';
-  el.innerHTML = s;
-  el.dataset.hover = 'xy';
-  attachHover(el, view.map(g => ({ x: X(g.score), y: Y(g.pct), game: g })), (m, mk) => {
-    mk.setAttribute('visibility', 'visible');
-    const c = mk.querySelector('circle');
-    c.setAttribute('cx', m.x); c.setAttribute('cy', m.y);
-  });
+  $('tile-share').innerHTML =
+    '<div class="donut" style="background:conic-gradient(' + segments.join(',') + ')">' +
+    '<div><strong>' + fmt(total) + '</strong>tiles</div></div>' +
+    '<ul aria-label="Tile counts and percentages">' + legend.join('') + '</ul>';
 }
 
 function drawWall() {
   const el = $('c-wall');
-  const L = 22, gap = 2, top = 20;
-  const W = Math.max(el.clientWidth, L + view.length * 8);
-  const cell = Math.min(26, Math.max(6, (W - L) / view.length - gap)), step = cell + gap;
+  const viewport = $('wall-window'), slider = $('wall-position');
+  const key = view[0].date + ':' + view.at(-1).date;
+  const atEnd = viewport.dataset.range !== key ||
+    Number(slider.max) - Number(slider.value) <= 2;
+  const previous = viewport.scrollLeft;
+  viewport.dataset.range = key;
+  const gap = 2, top = 20;
+  const W = Math.max(el.clientWidth, view.length * 8 - gap);
+  const step = Math.min(28, (W + gap) / view.length), cell = step - gap;
   const H = top + 10 * step;
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" style="min-width:' + W + 'px">';
-  for (let r = 0; r < 10; r++) if (r === 0 || r === 4 || r === 9) s += '<text x="' + (L - 6) + '" y="' + (top + r * step + cell / 2 + 4) + '" text-anchor="end">' + (r + 1) + '</text>';
   let lastLabelX = -99;
   for (const [d, g] of view.entries()) {
-    const x = L + d * step;
+    const x = d * step;
     if ((!d || g.date.slice(0, 7) !== view[d - 1].date.slice(0, 7)) && x - lastLabelX > 72 && x < W - 65) {
       s += '<text x="' + x + '" y="12">' + displayDate(g.date) + '</text>';
       lastLabelX = x;
@@ -187,6 +173,20 @@ function drawWall() {
   }
   el.innerHTML = s + '</svg>';
   const svg = el.querySelector('svg');
+  const limit = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  $('wall-scroll').hidden = !limit;
+  slider.max = limit;
+  const sync = () => {
+    const first = view[Math.max(0, Math.floor(viewport.scrollLeft / step))];
+    const last = view[Math.min(view.length - 1, Math.ceil((viewport.scrollLeft + viewport.clientWidth) / step) - 1)];
+    if (!first || !last) return;
+    slider.value = viewport.scrollLeft;
+    slider.setAttribute('aria-valuetext', longLabel(first.date)+' through '+longLabel(last.date));
+  };
+  viewport.onscroll = () => { hideTip(); sync(); };
+  slider.oninput = () => { viewport.scrollLeft = Number(slider.value); sync(); };
+  viewport.scrollLeft = atEnd ? limit : previous;
+  sync();
   svg.addEventListener('pointermove', e => {
     const n = e.target.closest ? e.target.closest('[data-d]') : null;
     if (!n) return hideTip();
@@ -208,7 +208,7 @@ function drawMix() {
     b.games.push(g);
   });
   bins.forEach(b => { b.avg = ORDER.map(c => mean(b.games.map(g => g.count(c)))); });
-  const W = Math.max(el.clientWidth, 300), H = 400, L = 26, R = 8, T = 10, B = 26;
+  const W = el.clientWidth, H = el.clientHeight, L = 26, R = 8, T = 10, B = 26;
   const Y = v => H - B - v / 10 * (H - T - B);
   const slot = (W - L - R) / bins.length, bw = Math.min(30, Math.max(8, slot - 6));
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';

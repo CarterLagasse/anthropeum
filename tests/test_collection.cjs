@@ -17,16 +17,17 @@ async function run(preview,hosted=false,todayOnly=false,partial=false) {
   const record={version:1,rounds:links.map((url,i)=>({round:i+1,url,answer:{polity:'Example territory',beginYear:-100,endYear:20}}))};
   const fetch = async url => {
     requests.push(url);
+    if(url.endsWith('historical-met.json'))return {ok:true,json:async()=>({10:{title:'Saved bust',medium:'Marble'}})};
     if(url.startsWith('https://collectionapi.metmuseum.org/')){
       const objectID=Number(url.split('/').pop());
-      if(objectID===10)throw Error();
+      if(objectID===10||objectID===9)throw Error();
       return {ok:true,json:async()=>({objectID,title:'<b>Example</b>',objectBeginDate:100-objectID})};
     }
     if(todayOnly)return {ok:true,json:async()=>url.endsWith('gallery.json')?[today]:{date:today,...record}};
     return {ok:true,json:async()=>url.endsWith('gallery.json') ? ['2999-01-01','2001-01-01'] :
       {date:'2001-01-01',...record}};
   };
-  vm.runInNewContext(js,{document,AbortSignal,location:{hostname:hosted?'carterlagasse.github.io':'localhost',hash:preview?'#preview':'',protocol:preview?'file:':'https:'},Option:class{constructor(t,v){this.value=v}},fetch});
+  vm.runInNewContext(js,{document,AbortSignal,setTimeout:f=>f(),location:{hostname:hosted?'carterlagasse.github.io':'localhost',hash:preview?'#preview':'',protocol:preview?'file:':'https:'},Option:class{constructor(t,v){this.value=v}},fetch});
   await new Promise(resolve=>setImmediate(resolve));
   if(todayOnly&&hosted){
     assert.equal(requests.length,1);
@@ -37,7 +38,7 @@ async function run(preview,hosted=false,todayOnly=false,partial=false) {
     assert.equal(elements.reveal.hidden,true);
     assert.equal(elements.day.hidden,false);
   }
-  if(todayOnly)assert.equal(elements.day.value,today);
+  if(todayOnly)assert.equal(elements.day.value,hosted?today:'all');
   for(const button of buttons){
     button.onclick();
     assert.equal(elements.items.className,button.dataset.view);
@@ -53,13 +54,15 @@ async function run(preview,hosted=false,todayOnly=false,partial=false) {
   } else if(todayOnly){
     assert(requests[1].endsWith(today+'.json'));
   } else if(hosted){
-    assert.equal(elements.day.value,'2001-01-01');
+    assert.equal(elements.day.value,'all');
     assert.match(requests[1],/raw\.githubusercontent\.com.*2001-01-01.json/);
     assert(!requests.some(url=>url.includes('2999')));
   } else {
     assert.deepEqual(requests.slice(0,2),['data/generated/gallery.json','data/games/2001/2001-01-01.json']);
   }
-  assert.equal(requests.filter(r=>r.startsWith('https://collectionapi.')).length,partial?9:10);
+  assert.equal(requests.filter(r=>r.startsWith('https://collectionapi.')).length,partial?11:12);
+  assert.match(elements.items.innerHTML,/Saved bust/);
+  assert.match(elements.items.innerHTML,/Marble/);
   if(partial)assert.match(elements.items.innerHTML,/No verified museum link/);
   assert.match(elements.items.innerHTML,/&lt;b&gt;Example/);
   assert.equal((elements.items.innerHTML.match(/Example territory/g)||[]).length,10);

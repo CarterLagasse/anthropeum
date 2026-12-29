@@ -1,9 +1,10 @@
 'use strict';
 const views=['Artifacts','Time periods','Materials & types','Region × era','Region × medium','Common misses'];
 let metric='score';
-function table(headers,body){
-  return '<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
-    body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+function table(headers,body,artifacts=false){
+  const cell=(x,i)=>artifacts?'<td data-label="'+esc(headers[i])+'">'+x+'</td>':'<td>'+x+'</td>';
+  return '<div class="scroll'+(artifacts?' artifact-list':'')+'"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+    body.map(row=>'<tr>'+row.map(cell).join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function dropdown(label,options,current){
   return '<select aria-label="'+label+'" id="choice">'+options.map(k=>'<option '+(current===k?'selected':'')+'>'+k+'</option>').join('')+'</select>';
@@ -57,7 +58,7 @@ function panel(rows){
       (r.link?'<a target="_blank" rel="noopener noreferrer" href="'+esc(r.link)+'">'+esc(r.name)+'</a>':esc(r.name))+'<small>'+r.day+' · '+esc(r.type)+'</small>',
       esc(r.place)+'<small>'+esc(r.source)+'</small>',esc(r.date)+(gamePeriod(r)||r.date==='Undated'?'':'<small>Museum estimate</small>'),points(r.locationScore,5000),points(r.timeScore,5000),
       '<strong>'+points(r.score)+'</strong>',(r.vsAverage>0?'+':'')+fmt(r.vsAverage),fmt(r.distanceKm),fmt(r.yearError),r.guess?yearLabel(r.guess.year):'—'
-    ])):'<p>No matching artifacts.</p>';
+    ]),true):'<p>No matching artifacts.</p>';
   }else if(view==='Time periods'){
     html='<p>Grouped by the midpoint of the game date range when available, otherwise the museum range. Era boundaries are broad comparisons across cultures.</p>'+breakdown(rows,'era')+breakdown(rows,'century');
   }else if(view==='Materials & types'){

@@ -1,9 +1,9 @@
 :root{--bg:#f1f6fa;--paper:#fcfdff;--ink:#202626;--sub:#596162;--rule:#dae5ef;--wash:var(--accent-wash);--sea:#e6f2fb;--land:#d4dbd9;--good:#23685d}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10161c;--paper:#17212a;--ink:#fafaf5;--sub:#b6c0c2;--rule:#343c40;--wash:var(--accent-wash);--sea:#101c27;--land:#424f54;--good:#8ad8bf}}
-*{box-sizing:border-box}body{max-width:1300px;margin:auto;padding:26px 4vw 72px;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{max-width:1300px;margin:auto;padding:18px 4vw 72px;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui;font-variant-numeric:tabular-nums}
 a{color:var(--accent);text-underline-offset:4px}h1,h2,h3,p{margin:0}h1,h2,.big{font:normal 38px/1.15 Georgia,serif}h2,.big{font-size:25px}h3{font-size:15px}
-p,small,label,#note{color:var(--sub);font-size:13px}small{display:block}header,nav,.line,.tools,.tabs{display:flex;flex-wrap:wrap;gap:10px;align-items:center}header,.line{justify-content:space-between}header{margin:18px 0}
-nav{justify-content:space-between}nav b{letter-spacing:.14em;font-size:11px}button,select,input,.pill{background:var(--paper);color:var(--ink);padding:8px 12px;border:1px solid var(--rule);border-radius:7px;font:inherit;max-width:100%}
+p,small,label,#note{color:var(--sub);font-size:13px}small{display:block}.line,.tools,.tabs{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.line{justify-content:space-between}.archive-info{margin:4px 0 18px}
+button,select,input,.pill{background:var(--paper);color:var(--ink);padding:8px 12px;border:1px solid var(--rule);border-radius:7px;font:inherit;max-width:100%}
 button,select{cursor:pointer}button:hover,select:hover,button[aria-pressed=true],.active{background:var(--wash);color:var(--accent)}.pill{text-decoration:none}
 section,.box,.kpis{background:var(--paper);border:1px solid var(--rule);border-radius:13px;padding:18px;margin:14px 0}
 .filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.filters select{min-width:155px}.filters label{font-weight:600}
@@ -36,7 +36,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;text-align:right;white-
 #map [data-key]{cursor:pointer}
 #map .pin:hover{filter:drop-shadow(0 0 2px var(--ink))}
 #map:active{cursor:grabbing}
-#rank{scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+
 .rank{padding:9px 8px}
 .rank strong{font-weight:500}
 .rank small{font-size:12px;margin-top:2px}
@@ -56,3 +56,42 @@ table{border-collapse:collapse;width:100%;font-size:13px;text-align:right;white-
 #map .territory{cursor:pointer;fill-opacity:.38;stroke-width:1.25;stroke-linejoin:round}
 #map .territory:hover{fill-opacity:.62}
 #map .territory path:hover{stroke:inherit;stroke-width:2px}
+
+/* Reserve the numeric columns and share the rest between the text fields. */
+.artifact-list { container-type: inline-size; }
+.artifact-list table { table-layout: fixed; }
+.artifact-list :is(th,td) { padding: 9px 6px; white-space: normal; min-width: 0; }
+.artifact-list :is(th,td):nth-child(-n+3) { text-align: left; overflow-wrap: anywhere; }
+.artifact-list th:first-child { width: calc((100% - 460px) * .42); }
+.artifact-list th:nth-child(n+4) { width: 60px; }
+.artifact-list th:nth-child(4), .artifact-list th:nth-child(9) { width: 70px; }
+.artifact-list th:last-child { width: 80px; }
+.artifact-list small { font-size: 12px; margin-top: 2px; }
+.artifact-list tbody tr:hover { background: var(--wash); }
+@container (max-width: 830px) {
+  .artifact-list table, .artifact-list tbody { display: block; }
+  .artifact-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .artifact-list tbody tr {
+    display: grid;
+    grid-template-columns: repeat(7,minmax(0,1fr));
+    gap: 10px 6px;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .artifact-list tbody td { padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .artifact-list td:first-child { grid-column: span 3; font-weight: 600; }
+  .artifact-list td:first-child small { font-weight: 400; }
+  .artifact-list td:nth-child(2), .artifact-list td:nth-child(3) { grid-column: span 2; }
+  .artifact-list td:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--sub);
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+}
+@container (max-width: 590px) {
+  .artifact-list tbody tr { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .artifact-list td:first-child { grid-column: 1 / -1; }
+  .artifact-list td:last-child { grid-column: span 2; }
+}

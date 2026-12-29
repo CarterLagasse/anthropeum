@@ -1,4 +1,4 @@
-nav .pill.active{border-color:var(--accent);font-weight:600}
+
 .study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .study-grid section{margin:0;min-width:0}
 .study-grid p{margin:5px 0 14px}

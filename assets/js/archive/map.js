@@ -199,9 +199,8 @@ function map(base,rows){
   const colors=mode==='Location score'?scoreColors:blues;
   const fill=a=>mode==='Unexplored'?(a.length?'#94bdaa':'#8bcaf6'):a.length?tone(colors,value(a)/max):'var(--land)';
   const label=(k,a)=>k+' · '+a.length+' ('+pct(a.length,base.length)+') · '+fmt(avg(a,'locationScore'))+' / 5,000';
-  const pins=['Heatmap','Artifact pins','My guesses'].includes(mode);
-  let content='<defs><radialGradient id="heat"><stop stop-color="#c7431e" stop-opacity=".86"/><stop offset=".48" stop-color="#f3ae41" stop-opacity=".55"/><stop offset="1" stop-color="#fada55" stop-opacity="0"/></radialGradient></defs>';
-  content+=world.map((w,i)=>{
+  const pins=['Artifact pins','My guesses'].includes(mode);
+  let content=world.map((w,i)=>{
     const key=geoKey(w),a=groups.get(key)||[];
     return '<path opacity="'+(selection&&selection!==key ? 0.48 : 1)+'" d="'+shapes[i]+'" fill-rule="evenodd" data-key="'+esc(key)+'" data-tip="'+esc(label(key,a))+'" fill="'+(pins?'var(--land)':fill(a))+'" stroke="'+(selection===key?'var(--accent)':'var(--paper)')+'" stroke-width="'+(selection===key?1.6:.55)+'" vector-effect="non-scaling-stroke"/>';
   }).join('');
@@ -209,15 +208,11 @@ function map(base,rows){
   const pinGroups=group(base.filter(r=>r.point&&geoKey(r)),r=>r.point.join(','));
   for(const list of pinGroups.values()){
     const [x,y]=list[0].point;
-    const heat=mode==='Heatmap',key=geoKey(list[0]);
+    const key=geoKey(list[0]);
     if(!pins&&list[0].country)continue;
-    const col=heat?'url(#heat)':mode==='Artifact pins'?tone(scoreColors,avg(list,'locationScore')/5000):fill(groups.get(key)||list);
+    const col=mode==='Artifact pins'?tone(scoreColors,avg(list,'locationScore')/5000):fill(groups.get(key)||list);
     const tip=esc((mode==='Artifact pins'&&list.length===1?list[0].name+' &middot; ':'')+label(list[0].country||key,list));
     const attrs=' data-key="'+esc(key)+'" data-tip="'+tip+'"';
-    if(heat){
-      content+='<circle cx="'+x+'" cy="'+(-y)+'" r="'+(9+Math.sqrt(list.length)*4)+'" fill="'+col+'"'+attrs+'/>';
-      continue;
-    }
     const inferred=list[0].evidence!=='Museum country';
     const radius=list.length>1?5:3.75;
     content+='<g transform="translate('+x+' '+(-y)+')"'+attrs+'><g class="pin">'+
@@ -227,7 +222,7 @@ function map(base,rows){
   }
   svg.innerHTML=content;position();
   $('tip').textContent='';
-  $('legend').innerHTML=mode==='Unexplored'?'<i style="background:#8bcaf6"></i>No records <i style="background:#94bdaa"></i>Encountered':mode==='Heatmap'?'Overlapping halos show concentrations of records':
+  $('legend').innerHTML=mode==='Unexplored'?'<i style="background:#8bcaf6"></i>No records <i style="background:#94bdaa"></i>Encountered':
     mode==='Location score'||mode==='Artifact pins'?'Location '+scoreColors.map((c,i)=>'<i style="background:'+c+'"></i>'+['0&ndash;1,499','1,500&ndash;2,999','3,000&ndash;4,499','4,500&ndash;5,000'][i]).join(''):
     (mode==='Blind spots'?'Location points lost':'Artifacts')+' 0 '+blues.map(c=>'<i style="background:'+c+'"></i>').join('')+' '+fmt(max);
   $('clear').hidden=!selection;

@@ -12,17 +12,62 @@ function illustration(i){
   return `<svg viewBox="0 0 300 175" aria-hidden="true"><defs><clipPath id="v${i}"><path d="${path}"/></clipPath></defs><ellipse cx="150" cy="150" rx="54" ry="5" fill="#362716" opacity=".13"/><g transform="translate(150 0)"><path d="${path}" fill="${color}"/><g clip-path="url(#v${i})"><path d="M-75 93H75M-75 116H75" stroke="#f3dcad" stroke-width="3"/><path d="M-70 111 ${'l10 -13 10 13 '.repeat(7)}" fill="none" stroke="#f3dcad" stroke-width="2"/><ellipse cx="34" cy="93" rx="29" ry="84" opacity=".12"/></g><ellipse cy="${y}" rx="${neck}" ry="4" fill="#47372d" stroke="${color}" stroke-width="4"/></g></svg>`;
 }
 let fictional=demo;
-let view='gallery',records=[];
+let view='gallery',records=[],days=[];
+let catalogRequest;
+function savedCatalog(){
+  return catalogRequest??=read('reference/historical-met.json').catch(()=>{catalogRequest=null;return {}});
+}
+function savedItem(catalog,source,index){
+  const obj=source?.startsWith(metBase)&&catalog[source.slice(metBase.length)];
+  if(!obj)return null;
+  return {source,round:index+1,name:obj.title||obj.objectName||obj.classification||'Museum record',
+    place:[obj.region,obj.country].filter(Boolean).join(', ')||obj.culture,
+    date:obj.objectDate,year:obj.objectBeginDate,description:obj.medium,preview:true};
+}
+const requests=new Map(),pending=[];
+let active=0;
+function fetchRecord(source){
+  if(!requests.has(source)){
+    requests.set(source,new Promise(resolve=>{
+      const start=async()=>{
+        active++;
+        try{
+          const obj=await museum(source);
+          if(!obj.objectID)requests.delete(source);
+          resolve(obj);
+        }finally{active--;pending.shift()?.()}
+      };
+      if(active<4)start();else pending.push(start);
+    }));
+  }
+  return requests.get(source);
+}
+const previews=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(!isIntersecting)continue;
+    previews.unobserve(target);
+    const source=target.dataset.source;
+    details(source,0).then(({image:url})=>{
+      if(!target.isConnected)return;
+      if(!url){target.textContent='Open the museum link for images';return}
+      const img=new Image();
+      img.alt=target.dataset.name;
+      img.onload=()=>target.replaceWith(img);
+      img.onerror=()=>{target.textContent='Open the museum link for images'};
+      img.src=url;
+    });
+  }
+},{rootMargin:'300px'});
 function card(a){
-  const image=fictional?illustration(a.round-1):!a.source?'':!a.image?'<div class="copy">Open the museum link for images</div>':`<img loading="lazy" alt="${esc(a.name)}" src="${esc(a.image)}">`;
+  const image=fictional?illustration(a.round-1):!a.source?'':a.preview&&previews?`<div class="preview" data-source="${esc(a.source)}" data-name="${esc(a.name)}">Loading preview…</div>`:!a.image?'<div class="copy">Open the museum link for images</div>':`<img loading="lazy" alt="${esc(a.name)}" src="${esc(a.image)}">`;
   const coords=a.latitude==null?'':` · ${esc(a.latitude)}°, ${esc(a.longitude)}°`;
   const source=/^https:\/\//i.test(a.source)?`<a href="${esc(a.source)}" rel="noreferrer">View museum record ↗</a>`:'';
-  const body=`<article>${image}<div class="copy"><div class="meta">${esc(a.place||'Location unknown')}</div><h2>${esc(a.name)}</h2><small>${esc(a.date||'Undated')}${coords}</small><p>${esc(a.description)}</p><small>${esc(a.attribution)} ${source}</small></div></article>`;
+  const body=`<article>${image}<div class="copy"><div class="meta">${esc(a.place||'Location unknown')}</div><h2>${esc(a.name)}</h2><small>${esc(a.date||'Undated')}${coords}</small><p>${esc(a.description)}</p><small>${a.day?esc(a.day)+' · ':''}${esc(a.attribution)} ${source}</small></div></article>`;
   return view==='timeline'?`<section><h3>${esc(a.date||'Undated')}</h3>${body}</section>`:body;
 }
 function render(){
   const q=$('search').value.trim().toLowerCase();
-  const rows=records.filter(a=>[a.name,a.place,a.date,a.description].join(' ').toLowerCase().includes(q));
+  const rows=records.filter(a=>[a.name,a.place,a.date,a.day,a.description].join(' ').toLowerCase().includes(q));
   if(view==='timeline') rows.sort((a,b)=>(a.year??Infinity)-(b.year??Infinity));
   document.querySelectorAll('[data-view]').forEach(b=>{
     b.setAttribute('aria-selected',b.dataset.view===view);
@@ -30,13 +75,15 @@ function render(){
   });
   $('items').setAttribute('aria-labelledby','tab-'+view);
   $('items').className=view;
+  previews?.disconnect();
   $('items').innerHTML=rows.map(card).join('')||(records.length?'<p>No matches. Try another search.</p>':'');
+  if(previews)for(const node of $('items').querySelectorAll('.preview'))previews.observe(node);
   $('count').textContent=rows.length+' of '+records.length;
 }
 let showToday=local;
 const validDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d));
 const released=d=>validDate(d)&&(d<today||(d===today&&showToday));
-async function details(source,index){
+async function details(source,index,saved=null){
   if(source===null)return {source,round:index+1,name:'Unidentified object',description:'Round statistics saved. No verified museum link.'};
   if(!source.startsWith(metBase)){
     return {source,round:index+1,name:'Cleveland Museum of Art',description:source.split('/').pop()};
@@ -44,14 +91,17 @@ async function details(source,index){
   const id=source.slice(metBase.length);
   const base={source,round:index+1,name:'Met object '+id};
   try{
-    const obj=await museum(source,1);
+    const obj=await fetchRecord(source);
     if(String(obj.objectID)!==id)throw Error();
     const image=obj.isPublicDomain===true&&/^https:\/\/images\.metmuseum\.org\//.test(obj.primaryImageSmall)?obj.primaryImageSmall:'';
-    return {...base,name:obj.title||base.name,date:obj.objectDate,year:obj.objectBeginDate,
+    return {...base,name:obj.title||saved?.name||obj.objectName||base.name,date:obj.objectDate,year:obj.objectBeginDate,
       place:[obj.city,obj.region,obj.country].filter(Boolean).join(', ')||obj.culture,
       description:[obj.artistDisplayName,obj.medium,obj.dimensions].filter(Boolean).join(' \u00b7 '),
       attribution:obj.creditLine,image};
-  }catch{return {...base,unavailable:true,description:'Museum details unavailable. The original link is still available.'}}
+  }catch{
+    if(saved)return {...saved,preview:false,fromCatalog:true};
+    return {...base,unavailable:true,description:'Museum details unavailable. The original link is still available.'};
+  }
 }
 let generation=0;
 async function dayLinks(date){
@@ -60,8 +110,36 @@ async function dayLinks(date){
   if(data.date!==date)throw Error();
   return {links:museumLinks(data.links),rounds:data.rounds};
 }
+async function loadAll(run){
+  const catalog=await savedCatalog();
+  const batches=new Map(),queue=days.values();
+  $('note').textContent='Loading archived games…';
+  async function worker(){
+    for(const day of queue){
+      if(run!==generation)return;
+      try{
+        const {links,rounds}=await dayLinks(day);
+        const items=[];
+        for(const [i,source] of links.entries()){
+          if(run!==generation)return;
+          const r=rounds[i],period=gamePeriod(r);
+          const item=savedItem(catalog,source,i)??await details(source,i);
+          items.push({...item,day,place:gamePlace(r)||item.place,date:period||item.date,
+            year:period?r.answer.beginYear:item.year});
+        }
+        batches.set(day,items);
+      }catch{ /* Keep other games visible if a file cannot be read. */ }
+    }
+  }
+  await Promise.all(Array.from({length:5},worker));
+  if(run!==generation)return;
+  records=days.flatMap(day=>batches.get(day)||[]);
+  $('note').textContent=batches.size+' games'+(batches.size<days.length?' · '+(days.length-batches.size)+' unavailable':'');
+  render();
+}
 async function load(){
-  const d=$('day').value,run=++generation;
+  const selected=$('day').value,run=++generation;
+  const d=selected==='all'&&days.length===1?days[0]:selected;
   records=[];render();
   if(d==='sample'&&demo){
     fictional=true;records=samples;
@@ -77,6 +155,7 @@ async function load(){
     $('note').textContent='API preview \u00b7 One example from The Met documentation, unrelated to game selection.';
     render();return;
   }
+  if(d==='all')return loadAll(run);
   if(!released(d))return;
   fictional=false;
   $('note').textContent='Loading museum records...';
@@ -88,21 +167,25 @@ async function load(){
         year:period?r.answer.beginYear:item.year};
     };
     if(run!==generation)return;
-    // Show the saved links immediately, even on a slow museum connection.
-    records=links.map((source,i)=>({source,round:i+1,name:'Museum record',description:'Loading details...'})).map(withGame);
+    const catalog=await savedCatalog();
+    if(run!==generation)return;
+    const saved=links.map((source,i)=>savedItem(catalog,source,i));
+    records=links.map((source,i)=>saved[i]??{source,round:i+1,name:'Museum record',description:'Loading details...'}).map(withGame);
     render();
-    const results=await Promise.all(links.map(details));
+    const results=await Promise.all(links.map((source,i)=>details(source,i,saved[i])));
     if(run!==generation)return;
     records=results.map(withGame);
+    const cached=records.filter(a=>a.fromCatalog).length;
     const failed=records.filter(a=>a.unavailable).length;
     const unlinked=links.filter(l=>!l).length;
     $('note').textContent='GitHub \u00b7 Museum links'+
-      (unlinked?' · '+unlinked+' unverified museum link':'')+(failed?' \u00b7 '+failed+' records showing links only':'');
+      (cached?' · Saved catalog details for '+cached:'')+(unlinked?' · '+unlinked+' unverified museum link':'')+(failed?' \u00b7 '+failed+' records showing links only':'');
     render();
   }catch{if(run===generation)$('note').textContent='Could not load this game.'}
 }
 function options(dates,selected){
   $('day').replaceChildren();
+  if(!demo)$('day').add(new Option('All artifacts','all'));
   dates.forEach(d=>$('day').add(new Option(d==='sample'?'Sample game':d==='museum'?'Live Met example':d,d)));
   $('day').value=selected;
 }
@@ -128,7 +211,8 @@ async function init(knownDates){
       return;
     }
     const requested=knownDates?today:location.hash.slice(1);
-    options(dates,dates.includes(requested)?requested:dates[0]);
+    days=dates;
+    options(dates,dates.includes(requested)?requested:demo?dates[0]:'all');
     const download=$('export-links');
     download.hidden=demo;
     download.onclick=async()=>{
