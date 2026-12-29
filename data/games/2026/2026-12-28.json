@@ -22,7 +22,14 @@
         "lng": 5.66023344715029,
         "year": 1375
       },
-      "vsAverage": 3501
+      "vsAverage": 3501,
+      "answer": {
+        "polity": "Benin",
+        "culture": "Edo artist",
+        "inside": true,
+        "beginYear": 1500,
+        "endYear": 1600
+      }
     },
     {
       "round": 2,
@@ -39,7 +46,14 @@
         "lng": 1.992772001429671,
         "year": 875
       },
-      "vsAverage": 801
+      "vsAverage": 801,
+      "answer": {
+        "polity": "Eastern Roman Empire",
+        "culture": "Egypt",
+        "inside": false,
+        "beginYear": 500,
+        "endYear": 699
+      }
     },
     {
       "round": 3,
@@ -56,7 +70,14 @@
         "lng": 1.1012592268546086,
         "year": 1625
       },
-      "vsAverage": 1491
+      "vsAverage": 1491,
+      "answer": {
+        "polity": "England and Ireland",
+        "culture": "British",
+        "inside": true,
+        "beginYear": 1630,
+        "endYear": 1665
+      }
     },
     {
       "round": 4,
@@ -73,7 +94,14 @@
         "lng": 121.46181814647042,
         "year": 1375
       },
-      "vsAverage": 1997
+      "vsAverage": 1997,
+      "answer": {
+        "polity": "Ming China",
+        "culture": "China",
+        "inside": true,
+        "beginYear": 1477,
+        "endYear": 1477
+      }
     },
     {
       "round": 5,
@@ -90,7 +118,14 @@
         "lng": 31.339408507851346,
         "year": -2125
       },
-      "vsAverage": -1817
+      "vsAverage": -1817,
+      "answer": {
+        "polity": "Ptolemaic Kingdom",
+        "culture": "Ptolemaic Period",
+        "inside": true,
+        "beginYear": -332,
+        "endYear": -30
+      }
     },
     {
       "round": 6,
@@ -107,7 +142,14 @@
         "lng": 2.2351880281655383,
         "year": 1375
       },
-      "vsAverage": 720
+      "vsAverage": 720,
+      "answer": {
+        "polity": "France",
+        "culture": "French, Paris",
+        "inside": true,
+        "beginYear": 1862,
+        "endYear": 1874
+      }
     },
     {
       "round": 7,
@@ -124,7 +166,14 @@
         "lng": 39.121565482647355,
         "year": -625
       },
-      "vsAverage": -362
+      "vsAverage": -362,
+      "answer": {
+        "polity": "Babylonia",
+        "culture": "Kassite",
+        "inside": false,
+        "beginYear": -1595,
+        "endYear": -1300
+      }
     },
     {
       "round": 8,
@@ -141,7 +190,14 @@
         "lng": 14.273581595155406,
         "year": 875
       },
-      "vsAverage": -1159
+      "vsAverage": -1159,
+      "answer": {
+        "polity": "Andhra",
+        "culture": "India,  Andhra Pradesh",
+        "inside": false,
+        "beginYear": 225,
+        "endYear": 320
+      }
     },
     {
       "round": 9,
@@ -158,7 +214,14 @@
         "lng": -90.20499723619552,
         "year": 750
       },
-      "vsAverage": 2840
+      "vsAverage": 2840,
+      "answer": {
+        "polity": "Maya states",
+        "culture": "Maya",
+        "inside": false,
+        "beginYear": 400,
+        "endYear": 700
+      }
     },
     {
       "round": 10,
@@ -175,7 +238,14 @@
         "lng": 75.70583421700718,
         "year": 1375
       },
-      "vsAverage": 1165
+      "vsAverage": 1165,
+      "answer": {
+        "polity": "Gujarat or Jaunpur",
+        "culture": "India, (Gujarat, Jaunpur)",
+        "inside": false,
+        "beginYear": 1455,
+        "endYear": 1475
+      }
     }
   ]
 }
