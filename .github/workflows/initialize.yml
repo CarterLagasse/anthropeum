@@ -1,4 +1,4 @@
-name: Initialize Tracker
+name: Initialize Score Tracker
 on:
   repository_dispatch:
     types: [initialize-tracker]
@@ -21,10 +21,16 @@ jobs:
         env:
           CONFIRM: ${{ inputs.confirm || github.event.client_payload.confirm }}
           IS_FORK: ${{ github.event.repository.fork }}
-        run: python -B scripts/tracker.py initialize
-      - name: Publish initialized tracker
+          TRACKER_AUTO_UPDATE: ${{ vars.TRACKER_AUTO_UPDATE }}
+        run: |
+          python -B scripts/tracker.py initialize
+          if [[ ! -f update-settings.json && "$TRACKER_AUTO_UPDATE" == "false" ]]; then
+            echo '{"automatic":false}' > update-settings.json
+            git add update-settings.json
+          fi
+      - name: Publish initialized score tracker
         env:
-          MESSAGE: Initialize Tracker
+          MESSAGE: Initialize Score Tracker
         run: |
           git add -u -- data tracker.js
           git add data/generated tracker.js

@@ -24,7 +24,7 @@ async function simulate(outcome){
         result={content:{sha:'new'}};
       }else if(url.includes('/contents/'))result={sha:'old',content:btoa('{"automatic":true}')};
       else if(url.endsWith('/jobs'))result={jobs:[{steps:[{name:'Apply application update',conclusion:outcome}]}]};
-      else result={workflow_runs:[{id:12,status:'completed',conclusion:'success',display_title:'Tracker check fixture'}]};
+      else result={workflow_runs:[{id:12,status:'completed',conclusion:'success',display_title:'Score tracker check fixture'}]};
       return {ok:true,json:async()=>result};
     }
   });

@@ -6,10 +6,16 @@ const [trackerOwner,trackerName]=trackerRepo.split('/');
 const hostedTracker=location.protocol==='https:' &&
   location.hostname===trackerOwner.toLowerCase()+'.github.io' &&
   location.pathname?.startsWith('/'+trackerName+'/');
+// Branch-based Pages initially serves the upstream checkout at the fork's URL.
+if(!hostedTracker && trackerRepo && trackerRepo===globalThis.TRACKER.upstream &&
+   location.protocol==='https:' && /^[a-z0-9-]+\.github\.io$/.test(location.hostname) &&
+   /^\/[\w.-]+\/(?:(?:index|archive|collection)\.html)?$/.test(location.pathname)){
+  location.replace('assets/setup/index.html');
+}
 const rawRepo='https://raw.githubusercontent.com/'+trackerRepo+'/main/data/';
 async function read(path){
   // Bot commits may update main before the Pages copy refreshes.
-  if(!local&&!hostedTracker&&location.protocol!=='file:')throw Error('Initialize this tracker first');
+  if(!local&&!hostedTracker&&location.protocol!=='file:')throw Error('Initialize this score tracker first');
   const live=hostedTracker||location.protocol==='file:';
   const bases=live?[rawRepo,'data/']:['data/'];
   for(const base of bases){

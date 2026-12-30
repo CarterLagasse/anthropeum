@@ -11,7 +11,7 @@ function addUpdateControls(panel){
       <button class="update-help" aria-label="What gets updated?" aria-expanded="false" aria-controls="update-info"><sup>?</sup></button>
       <input id="auto-update" type="checkbox" role="switch" disabled>
     </div>
-    <div id="update-info" hidden>Every Monday, your tracker installs new features and fixes. Your scores and archive stay unchanged.</div>
+    <div id="update-info" hidden>Every Monday, your score tracker installs new features and fixes. Your scores and archive stay unchanged.</div>
     <div role="status"></div>`;
   panel.append(box);
   const check=box.querySelector('button'),toggle=box.querySelector('input');
@@ -60,8 +60,8 @@ function addUpdateControls(panel){
       if(response.status===404){
         // Before the first switch change, use the default published by Actions.
         const fallback=await fetch('update-settings.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
-        if(!fallback.ok)throw Error();
-        settings=await fallback.json();
+        if(!fallback.ok&&fallback.status!==404)throw Error();
+        settings=fallback.status===404?{automatic:true}:await fallback.json();
         sha=undefined;
       }else{
         if(!response.ok)throw Error();
@@ -94,7 +94,7 @@ function addUpdateControls(panel){
       if(!jobs.ok)break;
       const step=(await jobs.json()).jobs.flatMap(j=>j.steps||[]).find(s=>s.name==='Apply application update');
       if(step?.conclusion==='skipped')return report('Already up to date.');
-      if(step?.conclusion==='success')return report('Update applied. Refresh after Publish Tracker finishes.');
+      if(step?.conclusion==='success')return report('Update applied. Refresh after Publish Score Tracker finishes.');
       break;
     }
     report('Check Update history for the result.');
@@ -116,7 +116,7 @@ function addUpdateControls(panel){
         if(!automatic)return report('Weekly updates off. You can still check manually.');
       }
       report('Requesting an update check…');
-      const id='Tracker check '+crypto.randomUUID();
+      const id='Score tracker check '+crypto.randomUUID();
       const response=await request('/dispatches','POST',{event_type:'update-tracker',client_payload:{request:id}});
       if(response.status!==204)throw Error();
       report('Check queued. GitHub will apply available updates.');

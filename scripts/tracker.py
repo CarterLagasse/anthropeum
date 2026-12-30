@@ -101,7 +101,7 @@ def application_file(name):
 def update(root, repo, source, revision):
     cfg = settings(root)
     check(same(cfg["repository"], repo) and not same(cfg["upstream"], repo),
-          "Only an initialized fork can use Update Tracker")
+          "Only an initialized fork can use Update Score Tracker")
     check(re.fullmatch(r"[0-9a-f]{40}", revision), "Expected an exact upstream commit")
     def git(*args):
         return subprocess.check_output(["git", "-C", str(source), *args])
@@ -149,7 +149,7 @@ def main():
         clear_history(ROOT, repo, os.environ["CONFIRM"], action == "initialize",
                       os.environ["IS_FORK"] == "true", Path(os.environ["RUNNER_TEMP"]) / "backup.zip")
         return
-    check(same(cfg["repository"], repo), "Run Initialize Tracker in this fork before continuing")
+    check(same(cfg["repository"], repo), "Run Initialize Score Tracker in this fork before continuing")
     if action == "automatic":
         print(json.dumps(automatic(ROOT)))
     if action == "upstream":

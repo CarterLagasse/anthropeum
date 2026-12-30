@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/theme.css?v=051ed3b592">
-<script src="assets/js/shared/updates.js?v=2bdaa295ff"></script>
-<script src="assets/js/shared/preferences.js?v=b7990a1f78"></script>
-<link rel="stylesheet" href="assets/css/scores.css?v=04e3d8f9fd">
+<script src="assets/js/shared/updates.js?v=7ab9d18603"></script>
+<script src="assets/js/shared/preferences.js?v=14ee18464c"></script>
+<link rel="stylesheet" href="assets/css/scores.css?v=65a84b1c7a">
 </head>
 <body>
 <div class="wrap" id="dashboard">
@@ -40,9 +40,9 @@
   <section class="card" id="welcome" hidden>
     <h2>Welcome to your archive</h2>
     <ol>
-      <li>Follow the <a id="token-guide" target="_blank" rel="noopener">token guide</a> and save your token <a href="#token-card">below</a>.</li>
-      <li>For round details, <a id="install-guide" target="_blank" rel="noopener">install the extension</a> and click <strong>Connect</strong> on this page.</li>
-      <li>Leave Anthropeum open. Check past games or submit your first completed game. You can also paste a scorecard on its own.</li>
+      <li id="token-step">Follow the <a id="token-guide" target="_blank" rel="noopener">token guide</a> and save your token <a href="#token-card">below</a>.</li>
+      <li><a id="install-guide" target="_blank" rel="noopener">Install the extension</a>. With Scores open, click the puzzle piece in your browser toolbar, choose <strong>Anthropeum score capture</strong>, then click <strong>Connect</strong>.</li>
+      <li>Leave Anthropeum open. Check past games or submit your first completed game. You can also paste a scorecard on its own. If your scores don’t appear after saving finishes, reload this page.</li>
     </ol>
     <p class="note">Saved scores and guesses are public.</p>
   </section>
@@ -51,18 +51,19 @@
       <h2>Add a score</h2>
       <span class="add-note">Only the owner can add scores. Scores and guesses are public.</span>
     </div>
+    <p class="add-status bad" id="index-warning" role="alert" hidden>Score updates are paused. <a id="index-workflow" target="_blank" rel="noopener">Open Process games</a>, enable it and run it on main. Then refresh Scores.</p>
     <form class="add-form" id="score-form">
       <div class="add-row">
         <textarea id="score-input" rows="3" aria-label="Share text from the game" spellcheck="false" autocomplete="off"></textarea>
         <div class="score-buttons">
           <button class="chip primary" id="score-save" type="submit" disabled>Add score</button>
-          <button type="button" class="chip" id="recover-games" hidden>Check all past games</button>
+          <button type="button" class="chip" id="recover-games">Check all past games</button>
         </div>
       </div>
       <div class="add-preview" id="score-preview"></div>
     </form>
-    <p class="add-status" id="museum-status" data-capture="2" data-stats="3" data-round-errors="1" role="status">Paste your scorecard or connect the extension to capture it automatically.</p>
-    <button type="button" class="chip" id="save-recovered" hidden>Save missing details</button>
+    <p class="add-status" id="museum-status" data-capture="2" data-stats="3" data-round-errors="1" role="status">Paste a scorecard from any date, or connect the extension to import past games.</p>
+    <button type="button" class="chip" id="save-recovered" hidden>Save changes</button>
     <p class="add-status" id="add-status" role="status"></p>
     <div id="archive-warning" role="alert" aria-atomic="true"></div>
   </section>
@@ -139,7 +140,7 @@
       <div class="add-actions"><button class="chip primary" id="token-save" type="submit">Save token</button></div>
     </form>
     <div class="add-form" id="token-saved" hidden>
-      <p class="note" style="margin:0">A token is saved in this browser.</p>
+      <p class="note" style="margin:0">You are all set! Your GitHub token is saved in this browser.</p>
       <div class="add-actions"><button class="chip" id="token-forget" type="button">Remove token from this browser</button></div>
     </div>
     <p class="add-status" id="token-status" role="status"></p>
@@ -151,11 +152,11 @@
 
 <script src="assets/js/shared/formatting.js"></script>
 <script src="tracker.js"></script>
-<script src="assets/js/shared/data.js"></script>
+<script src="assets/js/shared/data.js?v=6c029fd0a4"></script>
 <script src="assets/js/shared/scoring.js"></script>
 <script src="assets/js/scores/statistics.js?v=550572c33e"></script>
 <script src="assets/js/scores/charts.js?v=23f68b6a61"></script>
-<script src="assets/js/scores/submission.js?v=3055a4963d"></script>
-<script src="assets/js/scores/dashboard.js?v=a117a07b1a"></script>
+<script src="assets/js/scores/submission.js?v=3fc209b390"></script>
+<script src="assets/js/scores/dashboard.js?v=d9de4181c2"></script>
 </body>
 </html>

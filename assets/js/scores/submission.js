@@ -51,7 +51,7 @@ function setStatus(id, text, kind) {
 const setAddStatus = (text, kind) => setStatus('add-status', text, kind);
 const setTokenStatus = (text, kind) => setStatus('token-status', text, kind);
 
-const github = (path, options) => !canSave ? Promise.reject(Error("Unconfigured tracker")) : fetch(REPO_API + path, {
+const github = (path, options) => !canSave ? Promise.reject(Error("Unconfigured score tracker")) : fetch(REPO_API + path, {
   cache: 'no-store',
   ...options,
   headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + githubToken, ...(options && options.headers) }
@@ -65,6 +65,7 @@ function explainGithubFailure(status) {
 }
 
 function showTokenState() {
+  $('token-step').hidden = !!githubToken;
   $('token-form').hidden = !!githubToken;
   $('token-saved').hidden = !githubToken;
   updatePreview();
@@ -211,11 +212,9 @@ function updatePreview() {
   if(local){
     $('score-save').textContent='Submit';
     $('score-save').disabled=true;
-    $('recover-games').hidden=false;
     $('recover-games').disabled=true;
     return;
   }
-  $('recover-games').hidden = $('museum-status').dataset.history!=='archive';
   $('save-recovered').disabled = capturing || saving || !githubToken;
   $('recover-games').disabled = capturing || saving;
   const text = $('score-input').value;
@@ -319,6 +318,10 @@ function encodeGame(json){
 let recoverable=[];
 async function checkHistory(save){
   if(capturing||saving||(save&&!githubToken))return;
+  if($('museum-status').dataset.history!=='archive'){
+    setAddStatus('Open Anthropeum score capture in your browser toolbar and click Connect. Then leave Anthropeum open and try again.');
+    return;
+  }
   saving=true;
   updatePreview();
   $('archive-warning').textContent='';
@@ -334,7 +337,7 @@ async function checkHistory(save){
     if(!githubToken)return setAddStatus('Connect GitHub to check past games.');
     for(const date of past){
       if(save&&count)await new Promise(resolve=>setTimeout(resolve,1100));
-      setAddStatus((save?'Saving ':'Checking ')+date+'...');
+      setAddStatus((save?'Saving ':'Checking ')+date+'...'+(save&&past.length>1?' This may take a few minutes.':''));
       try{
         if(await recoverDay(date,save)){
           count++;

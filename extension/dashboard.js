@@ -1,6 +1,8 @@
 // Only the score dashboard requests capture. The GitHub token stays there.
+{
 const statusLine = document.getElementById('museum-status');
-if (statusLine && statusLine.dataset.capture === '2') {
+if (statusLine && statusLine.dataset.capture === '2' && !globalThis.anthropeumCaptureInstalled) {
+  globalThis.anthropeumCaptureInstalled = true;
   statusLine.dataset.history = 'archive';
   statusLine.dataset.connected = 'true';
   const stats = statusLine.dataset.stats === '3';
@@ -41,4 +43,5 @@ if (statusLine && statusLine.dataset.capture === '2') {
       port.close();
     }
   });
+}
 }

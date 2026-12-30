@@ -4,7 +4,7 @@ Scores uses a fine-grained personal access token to save game files in one
 GitHub repository. You can browse the site without a token.
 
 **Check the destination first.** Open your own Pages site.
-On the setup page, confirm the repository name before clicking **Initialize my tracker**. You can save the token for scoring by checking the box. On Scores, check that **Saving to** names your fork. Never enter a token on someone else's site.
+On the setup page, confirm the repository name before clicking **Initialize my score tracker**. You can save the token for scoring by checking the box. On Scores, check that **Saving to** names your fork. Never enter a token on someone else's site.
 
 ## Create the token
 
@@ -32,7 +32,7 @@ On the setup page, confirm the repository name before clicking **Initialize my t
 1. Open your own Scores page in the browser profile you use to play.
 2. Scroll to **GitHub token** at the bottom, paste the token into the password
    field and click **Save token**.
-3. Look for **A token is saved in this browser.** Scores stores it in this
+3. Look for **You are all set!** Scores stores it in this
    browser's local storage. The extension never receives it.
 
 Game records, including guesses, are public

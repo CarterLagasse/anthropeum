@@ -182,6 +182,17 @@ function refreshSavedScores(){
   drawAll();
 }
 
+async function checkIndexWorkflow(){
+  try{
+    const path='/actions/workflows/process-games.yml';
+    const response=await fetch(REPO_API+path,{cache:'no-store'});
+    if(response.ok && (await response.json()).state?.startsWith('disabled')){
+      $('index-workflow').href='https://github.com/'+trackerRepo+path;
+      $('index-warning').hidden=false;
+    }
+  }catch{ /* A status check must never block scores. */ }
+}
+
 async function startDashboard(){
   const root=$('dashboard');
   const setupPreview=local&&location.search==='?setup';
@@ -199,7 +210,7 @@ async function startDashboard(){
   }
   if(!canSave&&!local&&location.protocol!=='file:'){
     root.classList.toggle('empty',true);
-    $('lede').textContent='Open your fork on GitHub and run Actions → Initialize Tracker. Check that the Pages URL matches your repository.';
+    $('lede').textContent='Open your fork on GitHub and run Actions → Initialize Score Tracker. Check that the Pages URL matches your repository.';
     return;
   }
   const repo='https://github.com/'+trackerRepo;
@@ -207,6 +218,7 @@ async function startDashboard(){
   $('token-guide').href=repo+'/blob/main/docs/github-token.md';
   $('install-guide').href=repo+'/blob/main/extension/README.md';
   if(canSave)$('museum-status').dataset.repository=trackerRepo;
+  if(canSave && trackerRepo!==TRACKER.upstream)void checkIndexWorkflow();
   const games=setupPreview?[]:await read('generated/scores.json');
   if(!games.length){
     root.classList.toggle('empty',true);

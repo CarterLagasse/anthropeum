@@ -15,7 +15,7 @@ async function clearConnection(previous,next){
 
 async function setup(){
   const {tracker}=await chrome.storage.local.get('tracker');
-  document.getElementById('current').textContent=tracker?'Connected to '+tracker:'No tracker connected.';
+  document.getElementById('current').textContent=tracker?'Connected to '+tracker:'No score tracker connected.';
   disconnect.hidden=!tracker;
   disconnect.onclick=async()=>{
     await clearConnection(tracker);
@@ -29,7 +29,7 @@ async function setup(){
   const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},
     func:()=>document.getElementById('museum-status')?.dataset.repository});
   if(!result||result.toLowerCase()!==(url.hostname.split('.')[0]+'/'+url.pathname.split('/')[1]).toLowerCase())return;
-  message.textContent='Only connect your own tracker. '+result+' will be able to request your completed games and guesses.';
+  message.textContent='Only connect your own score tracker. '+result+' will be able to request your completed games and guesses.';
   connect.hidden=false;
   connect.onclick=async()=>{
     connect.disabled=true;
@@ -40,9 +40,9 @@ async function setup(){
       }
       await clearConnection(tracker,url.origin);
       await chrome.scripting.registerContentScripts([{id,js:['dashboard.js'],
-        matches:[base,base+'index.html'],persistAcrossSessions:true}]);
+        matches:[base,base+'?*',base+'index.html',base+'index.html?*'],persistAcrossSessions:true}]);
       await chrome.storage.local.set({tracker:base});
-      await chrome.tabs.reload(tab.id);
+      await chrome.scripting.executeScript({target:{tabId:tab.id},files:['dashboard.js']});
       window.close();
     }catch{
       message.textContent='Connection failed. Reopen Scores and try again.';

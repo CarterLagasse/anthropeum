@@ -48,7 +48,15 @@ const input=elements['score-input'];
 context.Event=Event;
 input.dispatchEvent=e=>input[e.type]();
 document.getElementById('museum-status').dataset={capture:'2',stats:'3',roundErrors:'1'};
+run('updatePreview()');
+assert.ok(!elements['recover-games'].hidden);
+elements['recover-games'].click();
+assert.match(elements['add-status'].textContent,/click Connect/);
+assert.equal(messages.length,0);
 load('extension/dashboard.js');
+const firstListener=window.message;
+load('extension/dashboard.js');
+assert.equal(window.message,firstListener);
 const alert=document.getElementById('archive-warning');
 const stats={date:'2001-01-01',score:70000,tiles:'GGGGGGGGGG',pct:20,links,vsAverage:200,
   rounds:links.map((_,i)=>({score:7000,locationScore:3500,timeScore:3500,
@@ -61,6 +69,18 @@ async function submit(text=''){
 }
 const current=()=>[...files.values()][0];
 (async()=>{
+  const originalFetch=context.fetch;
+  context.fetch=async()=>({ok:true,json:async()=>({state:'disabled_fork'})});
+  await run('checkIndexWorkflow()');
+  assert.equal(elements['index-warning'].hidden,false);
+  assert.equal(elements['index-workflow'].href,'https://github.com/sample/scores/actions/workflows/process-games.yml');
+  context.fetch=originalFetch;
+  assert.doesNotMatch(fs.readFileSync('.github/workflows/process-games.yml','utf8'),/^  schedule:/m);
+  run("showTokenState()");
+  assert.equal(elements['token-step'].hidden,true);
+  run("githubToken=null;showTokenState()");
+  assert.equal(elements['token-step'].hidden,false);
+  run("githubToken='test-only';showTokenState()");
   result={...stats,rounds:stats.rounds.slice(1)};
   await submit();
   assert.equal(puts,0);
@@ -109,6 +129,11 @@ const current=()=>[...files.values()][0];
   assert.equal(puts,5);
   run('savedScores.clear()');
   files.clear();
+  run("showTokenState()");
+  assert.equal(elements['token-step'].hidden,true);
+  run("githubToken=null;showTokenState()");
+  assert.equal(elements['token-step'].hidden,false);
+  run("githubToken='test-only';showTokenState()");
   result={...stats,rounds:stats.rounds.slice(1)};
   await submit();
   assert.equal(puts,5);

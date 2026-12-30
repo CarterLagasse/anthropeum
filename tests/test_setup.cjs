@@ -20,7 +20,40 @@ async function simulate({origin='https://friend.github.io',approve=true,status=2
   await Promise.all([submit(),submit()]);
   return {requests,stored,nodes};
 }
+async function branch({fork=true,owner='Source/project',parent='Source/project'}={}){
+  const nodes={},redirects=[];
+  const getElementById=id=>nodes[id]??={disabled:true,addEventListener(k,f){this[k]=f}};
+  getElementById('repo').textContent='OWNER/REPOSITORY';
+  const context={
+    document:{getElementById},AbortSignal,
+    location:{origin:'https://friend.github.io',pathname:'/scores/assets/setup/index.html',
+      replace:url=>redirects.push(url)},
+    fetch:async url=>{
+      if(url==='https://api.github.com/repos/friend/scores')
+        return {ok:true,json:async()=>({full_name:'Friend/scores',fork,default_branch:'main',parent:{full_name:parent}})};
+      assert.equal(url,'https://friend.github.io/scores/tracker.js');
+      return {ok:true,text:async()=>'globalThis.TRACKER = '+JSON.stringify({repository:owner,upstream:'Source/project'})+';'};
+    }
+  };
+  vm.runInNewContext(script,context);
+  await new Promise(resolve=>setImmediate(resolve));
+  return {nodes,redirects};
+}
 (async()=>{
+  const fresh=await branch();
+  assert.equal(fresh.nodes.repo.textContent,'Friend/scores');
+  assert.equal(fresh.nodes.token.disabled,false);
+  assert.equal((await branch({fork:false})).nodes.token?.disabled??true,true);
+  assert.equal((await branch({parent:'Another/project'})).nodes.token?.disabled??true,true);
+  assert.deepEqual((await branch({owner:'Friend/scores'})).redirects,['https://friend.github.io/scores/']);
+  for(const entry of ['','index.html','archive.html','collection.html']){
+    const redirects=[];
+    vm.runInNewContext(fs.readFileSync('assets/js/shared/data.js','utf8'),{
+      location:{hostname:'friend.github.io',protocol:'https:',pathname:'/scores/'+entry,replace:p=>redirects.push(p)},
+      TRACKER:{repository:'Source/project',upstream:'Source/project'}
+    });
+    assert.deepEqual(redirects,['assets/setup/index.html']);
+  }
   assert.equal((await simulate({origin:'https://someone.github.io'})).requests.length,0);
   assert.equal((await simulate({approve:false})).requests.length,0);
   const failed=await simulate({status:403,remember:true});

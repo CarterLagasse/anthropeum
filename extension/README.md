@@ -20,12 +20,12 @@ archive and gallery hide today's details until you choose to reveal them.
 1. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
 2. If you have the old `local-museum-extension` entry, remove it.
 3. Turn on **Developer mode** and click **Load unpacked**.
-4. Select the `extension` folder from your local checkout. For a fork, you can also download `extension.zip` from your published site by adding `extension.zip` to the end of its project URL. Extract it and select the folder containing `manifest.json`.
-5. Open your own Scores page. Click the extension icon in the browser toolbar, check the repository and choose **Connect**. Approve site access. Your tab reloads. Use **Disconnect** to remove the connection. Only one tracker can be connected at a time.
+4. Select the `extension` folder from your local checkout. Alternatively, open your fork on GitHub, choose **Code → Download ZIP**, extract it and select the `extension` folder containing `manifest.json`.
+5. Open your own Scores page. Click the extension icon in the browser toolbar, check the repository and choose **Connect**. Approve site access. Scores stays open with your current results. Use **Disconnect** to remove the connection. Only one score tracker can be connected at a time.
 
 ### 2. Connect Scores to GitHub
 
-If Scores says **A token is saved in this browser**, continue to step 3.
+If Scores says **You are all set!**, continue to step 3.
 
 Otherwise, follow the [step-by-step GitHub token guide](../docs/github-token.md).
 Choose only the repository that will store your scores and give **Contents**
@@ -50,7 +50,7 @@ Archive only. Full records can also supply territory labels and dates.
 
 ## Update the extension
 
-Pull your updated fork or extract its latest extension ZIP into the same folder.
+Pull your updated fork or replace your local extension folder with the one from the latest repository ZIP.
 
 1. Open `chrome://extensions` or `edge://extensions`.
 2. Find **Anthropeum score capture** and click **Reload** (the circular arrow).
@@ -63,6 +63,7 @@ If capture stops working after a game update, you can still paste a scorecard.
 | What you see | What to do |
 | --- | --- |
 | **Score only** or no **Submit** button | Open your own hosted Scores page. Reload the extension, refresh Scores and clear the scorecard box. |
+| Past games button missing | Open Scores without anything after the final slash in your project URL. Open **Anthropeum score capture** in the toolbar and click **Connect**. |
 | Automatic capture failed before building a scorecard | Nothing was saved. Keep the completed scoreboard open and retry **Submit**. |
 | Score saved but round details are missing | Retry today with the box empty, or paste the same card and click **Retry archive only**. This keeps the original card and adds missing details. |
 

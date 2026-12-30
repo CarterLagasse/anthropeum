@@ -2,12 +2,12 @@
 
 Track your scores, browse past games and study your guesses on your own GitHub Pages site.
 
-## Start your own tracker
+## Start your own score tracker
 
-1. **Fork** this repository into your personal GitHub account. 
-2. In your forked repository, open **Actions** and enable workflows. Under **Settings → Pages**, choose **GitHub Actions** as the source.
-3. Run **Actions → Publish Tracker → Run workflow** on `main` once. When it finishes, open your URL under **Settings → Pages**, normally `https://USERNAME.github.io/REPOSITORY/`.
-4. Verify the fork name. Enter a [fine-grained token](docs/github-token.md) for this fork with **Contents → Read and write**. Click **Initialize my tracker** and confirm. This clears inherited games from main without creating a backup. Git history stays intact. The dashboard opens after deployment.
+1. **Fork** the original repository. Keep the default branch named `main`.
+2. In your fork, open **Actions** and enable workflows when prompted. Open **Update Score Tracker** and click **Enable workflow** if prompted for weekly updates.
+3. Open **Settings → Pages**. Under **Build and deployment**, select **Deploy from a branch**, choose **main** and **/ (root)**, then click **Save**. Once published, open **Visit site** on that page. No manual workflow run is needed.
+4. Verify the fork name. Enter a [fine-grained token](docs/github-token.md) for this fork with **Contents → Read and write**. Click **Initialize my score tracker** and confirm. This clears inherited games from main without creating a backup. Git history stays intact. The dashboard opens after deployment.
 5. Follow the [extension setup](extension/README.md#first-time-setup). To bring in games from this browser, open Anthropeum and choose **Check all past games** on Scores. Review the count before saving.
 
 **Initialized forks check for updates automatically every Monday.** For an immediate update, click **••• → Check for updates**. Use **Automatic updates** in the same menu to change the weekly schedule. Avoid **Sync fork**, which can bring the original player's games back. [Turn off weekly updates or review what changes](docs/forks.md#get-updates).

@@ -1,4 +1,4 @@
-name: Reset Tracker
+name: Reset Score Tracker
 on:
   workflow_dispatch:
     inputs:
@@ -28,7 +28,7 @@ jobs:
           retention-days: 14
       - name: Publish only after backup succeeds
         env:
-          MESSAGE: Reset Tracker
+          MESSAGE: Reset Score Tracker
         run: |
           git add -u -- data tracker.js
           git add data/generated tracker.js

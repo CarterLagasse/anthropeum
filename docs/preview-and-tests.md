@@ -12,7 +12,7 @@ The server opens [Scores](http://127.0.0.1:8000/) and serves only site files.
 Press Ctrl+C to stop it. The preview reads local JSON and shows today's game
 automatically.
 
-Open [the fork initialization preview](http://127.0.0.1:8000/assets/setup/index.html) to inspect the disabled initialization form. Open [the setup preview](http://127.0.0.1:8000/?setup) to see a new tracker without changing your games. Local previews are read-only. Submission and capture require the configured GitHub Pages Scores URL.
+Open [the fork initialization preview](http://127.0.0.1:8000/assets/setup/index.html) to inspect the disabled initialization form. Open [the setup preview](http://127.0.0.1:8000/?setup) to see a new score tracker without changing your games. Local previews are read-only. Submission and capture require the configured GitHub Pages Scores URL.
 
 If you pulled a game before GitHub Actions finished, rebuild the indexes from
 the daily records and refresh the page.

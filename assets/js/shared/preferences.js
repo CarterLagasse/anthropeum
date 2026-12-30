@@ -51,7 +51,7 @@
     const menu=document.createElement('div');
     menu.className='tracker-menu';
     menu.innerHTML=`
-      <button class="more" aria-label="Tracker settings" aria-expanded="false" aria-controls="tracker-options">•••</button>
+      <button class="more" aria-label="Score tracker settings" aria-expanded="false" aria-controls="tracker-options">•••</button>
       <div id="tracker-options" hidden>
         <button class="theme-toggle" aria-expanded="false" aria-controls="theme-options">Theme</button>
         <div id="theme-options" hidden>

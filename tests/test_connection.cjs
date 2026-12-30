@@ -9,16 +9,16 @@ assert(!manifest.content_scripts);
 
 async function popup(repository){
   const elements={};
-  let registered,connected,reloaded;
+  let registered,connected,injected;
   const chrome={
     storage:{local:{get:async()=>({}),remove:async()=>{},set:async data=>connected=data.tracker}},
-    tabs:{query:async()=>[{id:123,url:tracker+'index.html'}],reload:async id=>reloaded=id},
+    tabs:{query:async()=>[{id:123,url:tracker+'index.html'}]},
     permissions:{request:async p=>{
       assert.equal(p.origins[0],'https://owner.github.io/*');
       return true;
     }},
     scripting:{
-      executeScript:async()=>[{result:repository}],
+      executeScript:async options=>options.files?(injected=options):[{result:repository}],
       getRegisteredContentScripts:async()=>[],
       registerContentScripts:async value=>registered=value[0]
     }
@@ -32,8 +32,9 @@ async function popup(repository){
   }
   await elements.connect.onclick();
   assert.equal(connected,tracker);
-  assert.equal(reloaded,123);
-  assert.deepEqual([...registered.matches],[tracker,tracker+'index.html']);
+  assert.equal(injected.target.tabId,123);
+  assert.deepEqual([...injected.files],['dashboard.js']);
+  assert.deepEqual([...registered.matches],[tracker,tracker+'?*',tracker+'index.html',tracker+'index.html?*']);
 }
 
 (async()=>{
@@ -50,7 +51,9 @@ async function popup(repository){
   await scan('https://other.github.io/tracker/');
   assert.equal(queries,0);
   await scan(tracker);
-  assert.equal(queries,1);
+  await scan(tracker+'?ready=1');
+  await scan(tracker+'index.html?initialized=123');
+  assert.equal(queries,3);
   const context=vm.createContext({location:{protocol:'https:',hostname:'other.github.io',pathname:'/tracker/'},
     TRACKER:{repository:'Owner/tracker'},fetch(){throw Error('Wrong destination')}});
   vm.runInContext(source('assets/js/shared/data.js'),context);

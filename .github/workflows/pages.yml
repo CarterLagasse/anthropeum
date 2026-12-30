@@ -1,8 +1,8 @@
-name: Publish Tracker
+name: Publish Score Tracker
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: [Initialize Tracker, Reset Tracker, Update Tracker, Process games]
+    workflows: [Initialize Score Tracker, Reset Score Tracker, Update Score Tracker, Process games]
     types: [completed]
     branches: [main]
   push:
@@ -12,8 +12,27 @@ permissions:
   contents: read
 concurrency: tracker-pages
 jobs:
-  build:
+  source:
     if: github.event.repository.fork && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+    outputs:
+      mode: ${{ steps.pages.outputs.mode }}
+    steps:
+      - name: Refresh branch Pages after workflow commits
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [[ "$mode" == legacy && "$GITHUB_EVENT_NAME" != push ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          fi
+  build:
+    needs: source
+    if: needs.source.outputs.mode == 'workflow'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

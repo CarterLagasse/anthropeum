@@ -1,5 +1,5 @@
-name: Update Tracker
-run-name: ${{ github.event.client_payload.request || 'Update Tracker' }}
+name: Update Score Tracker
+run-name: ${{ github.event.client_payload.request || 'Update Score Tracker' }}
 on:
   repository_dispatch:
     types: [update-tracker]
@@ -39,7 +39,7 @@ jobs:
         env:
           REVISION: ${{ steps.copy.outputs.revision }}
         run: |
-          MESSAGE="Update tracker from $REVISION"
+          MESSAGE="Update score tracker from $REVISION"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qm "$MESSAGE"
