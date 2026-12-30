@@ -2,6 +2,18 @@
 const el=id=>document.getElementById(id);
 let repo=el('repo').textContent;
 let validPage=false,page;
+let busy=false;
+const pendingKey=()=> 'tracker-setup:'+repo.toLowerCase();
+const waitLimit=5*60*1000;
+function openDashboard(){
+  try{sessionStorage.removeItem(pendingKey());}catch{}
+  location.replace(page);
+}
+function showProgress(text){
+  busy=true;
+  disable(true);
+  el('start').textContent=text;
+}
 const statusMessage=text=>{el('status').textContent=text;};
 function disable(value){
   for(const id of ['token','remember','start'])el(id).disabled=value;
@@ -20,7 +32,11 @@ function connectSetup(){
   el('guide').href=base+'/blob/main/docs/github-token.md';
   el('manual').href=base+'/actions/workflows/initialize.yml';
   el('runs').href=base+'/actions';
-  disable(false);
+  let started;
+  try{started=Number(sessionStorage.getItem(pendingKey()));}catch{}
+  if(started>0 && Date.now()-started<waitLimit){
+    void waitForDashboard(started);
+  }else disable(false);
 }
 
 async function setupBranch(){
@@ -45,7 +61,7 @@ async function setupBranch(){
     page=location.origin+'/'+path[1]+'/';
     const config=await readConfig();
     if(config.repository.toLowerCase()===repo.toLowerCase()){
-      location.replace(page);
+      openDashboard();
       return;
     }
     if(config.repository!==config.upstream||info.parent?.full_name.toLowerCase()!==config.upstream.toLowerCase()){
@@ -62,32 +78,34 @@ if(repo==='OWNER/REPOSITORY')void setupBranch();
 else connectSetup();
 
 async function readConfig(){
-  const response=await fetch(page+'tracker.js',{cache:'reload',signal:AbortSignal.timeout(5000)});
+  const response=await fetch(page+'tracker.js?setup='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw Error();
   return JSON.parse((await response.text()).trim().replace(/^globalThis\.TRACKER = /,'').replace(/;$/,''));
 }
 
-async function waitForDashboard(){
-  for(let i=0;i<40;i++){
-    await new Promise(resolve=>setTimeout(resolve,6000));
+async function waitForDashboard(started,note=''){
+  showProgress('Setting up your score tracker…');
+  while(Date.now()-started<waitLimit){
+    const seconds=Math.floor((Date.now()-started)/1000);
+    statusMessage(note+'GitHub accepted your request. Your dashboard will open automatically. This may take a few minutes. ('+seconds+'s)');
+    await new Promise(resolve=>setTimeout(resolve,5000));
     try{
       const config=await readConfig();
       if(config.repository.toLowerCase()===repo.toLowerCase()){
-        location.replace(page);
+        openDashboard();
         return;
       }
     }catch{ /* Pages may still be deploying. */ }
   }
-  statusMessage('Deployment is still unconfirmed. Check Initialize Score Tracker and Publish Score Tracker in workflow runs, then refresh this page.');
+  el('start').textContent='Waiting for deployment';
+  statusMessage('Check workflow runs, then refresh this page. If initialization succeeded, you don’t need to submit again.');
 }
 
-let busy=false;
 el('setup').addEventListener('submit',async event=>{
   event.preventDefault();
   if(!validPage||busy||!el('token').value.trim())return;
   if(!confirm('Clear all games from '+repo+' on main and initialize this fork?'))return;
-  busy=true;
-  disable(true);
+  showProgress('Sending request…');
   statusMessage('Requesting initialization…');
   const token=el('token').value.trim();
   el('token').value='';
@@ -104,6 +122,7 @@ el('setup').addEventListener('submit',async event=>{
   if(response?.status!==204){
     if(response)statusMessage('GitHub declined the request ('+response.status+'). Check your token, fork and Contents write permission.');
     busy=false;
+    el('start').textContent='Initialize my score tracker';
     disable(false);
     return;
   }
@@ -112,6 +131,7 @@ el('setup').addEventListener('submit',async event=>{
     try{localStorage.setItem('anthropeum-github-token:'+repo,token);}
     catch{note='This browser could not save your token. ';}
   }
-  statusMessage(note+'GitHub accepted the request. Waiting for your dashboard to publish…');
-  void waitForDashboard();
+  const started=Date.now();
+  try{sessionStorage.setItem(pendingKey(),String(started));}catch{}
+  void waitForDashboard(started,note);
 });

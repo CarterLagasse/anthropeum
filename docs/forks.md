@@ -6,7 +6,17 @@ Each player owns one fork. The original project publishes updates from its own m
 
 Follow the [README](../README.md). Initialization runs once on a fresh fork. It checks the confirmation, skips backing up inherited games, removes the inherited game files, rebuilds empty indexes and changes the repository in `tracker.js`. Initialize before submitting anything. A fork inherits public Git history, including past game files. Initialization and reset leave that history intact.
 
-Choose **Deploy from a branch → main → / (root)** in Pages. The first deployment serves the public checkout, including inherited files. The dashboard redirects to setup before loading any scores. Setup verifies the fork with GitHub before enabling the token field. The button sends a [repository dispatch](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event) to your fork with its name as confirmation. GitHub receives the token in the authorization header. The workflow receives only the fork name in the payload. Select the browser storage checkbox to reuse the token on Scores.
+### Publish the setup page once
+
+1. In your fork, enable **Actions**. Under **Settings → Pages**, choose **Deploy from a branch → main → / (root)** and click **Save**.
+2. Open **Actions → Publish Score Tracker → Run workflow**. Select `main` and click **Run workflow** to confirm. Save **Update Score Tracker** for after initialization.
+3. Wait for **pages build and deployment** to finish. **Publish Score Tracker** can finish first, while the site still shows a 404. After deployment, open **Settings → Pages → Visit site**.
+
+Initialization and later score changes trigger publishing automatically.
+
+### Initialize your fork
+
+The first deployment serves the public checkout, including inherited files. The dashboard redirects to setup before loading any scores. Setup verifies the fork with GitHub before enabling the token field. The button sends a [repository dispatch](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event) to your fork with its name as confirmation. GitHub receives the token in the authorization header. The workflow receives only the fork name in the payload. Select the browser storage checkbox to reuse the token on Scores.
 
 For manual setup without entering a token, open **Actions → Initialize Score Tracker → Run workflow**, select main and enter the exact owner/repository. Both paths trigger a new deployment on success.
 

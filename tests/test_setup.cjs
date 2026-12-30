@@ -3,13 +3,14 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const script=fs.readFileSync('assets/setup/setup.js','utf8');
 
-async function simulate({origin='https://friend.github.io',approve=true,status=204,remember=false}={}){
+async function simulate({origin='https://friend.github.io',approve=true,status=204,remember=false,session=new Map()}={}){
   const nodes={},requests=[],stored=[];
   const getElementById=id=>nodes[id]??={disabled:true,addEventListener(k,f){this[k]=f}};
   getElementById('repo').textContent='Friend/scores';
   const context={
     document:{getElementById},location:{origin,pathname:'/scores/'},
     confirm:()=>approve,AbortSignal,setTimeout(){},
+    sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)},
     localStorage:{setItem:(...args)=>stored.push(args)},
     fetch:async(url,options)=>{requests.push({url,options});return {status}}
   };
@@ -31,7 +32,7 @@ async function branch({fork=true,owner='Source/project',parent='Source/project'}
     fetch:async url=>{
       if(url==='https://api.github.com/repos/friend/scores')
         return {ok:true,json:async()=>({full_name:'Friend/scores',fork,default_branch:'main',parent:{full_name:parent}})};
-      assert.equal(url,'https://friend.github.io/scores/tracker.js');
+      assert.match(url,/^https:\/\/friend\.github\.io\/scores\/tracker\.js\?setup=\d+$/);
       return {ok:true,text:async()=>'globalThis.TRACKER = '+JSON.stringify({repository:owner,upstream:'Source/project'})+';'};
     }
   };
@@ -61,7 +62,15 @@ async function branch({fork=true,owner='Source/project',parent='Source/project'}
   assert.equal(failed.nodes.start.disabled,false);
   assert.match(failed.nodes.status.textContent,/403/);
   assert.equal((await simulate()).stored.length,0);
-  const {requests,stored,nodes}=await simulate({remember:true});
+  const session=new Map();
+  const {requests,stored,nodes}=await simulate({remember:true,session});
+  assert.match(nodes.status.textContent,/open automatically/);
+  assert.equal(session.size,1);
+  assert.match(session.get('tracker-setup:friend/scores'),/^\d+$/);
+  const resumed=await simulate({session});
+  assert.equal(resumed.requests.length,0);
+  assert.equal(resumed.nodes.start.disabled,true);
+  assert.match(resumed.nodes.status.textContent,/few minutes/);
   assert.equal(requests.length,1);
   assert.equal(requests[0].url,'https://api.github.com/repos/Friend/scores/dispatches');
   assert.equal(requests[0].options.method,'POST');
