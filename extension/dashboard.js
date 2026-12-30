@@ -6,7 +6,7 @@ if (statusLine && statusLine.dataset.capture === '2') {
   const stats = statusLine.dataset.stats === '3';
   if (stats) statusLine.dataset.auto = 'true';
   statusLine.textContent = stats
-    ? "Leave the box empty and submit with today's scoreboard open. Round scores and map guesses will be public on GitHub."
+    ? "Paste your scorecard or leave the box empty and click Submit with today's scoreboard open."
     : "Today's links upload directly to GitHub. Leave your completed scoreboard open.";
   if (stats) document.getElementById('score-input').dispatchEvent(new Event('input'));
   else document.getElementById('score-save').textContent = 'Add score + archive';

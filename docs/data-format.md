@@ -57,7 +57,7 @@ records without this object remain valid.
 ## Past games
 
 Recovery scans full records and the browser's `anthropeum:archive:v1` object.
-With **Include missing past games** checked, recovery can create dates without
+Recovery includes missing games even without
 a scorecard. The scan is read-only until you confirm the save. Scores recomputes
 streaks, totals, averages and charts from all confirmed dates immediately.
 Existing cards must match the date, total, tile bands and component scores.

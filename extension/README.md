@@ -31,23 +31,15 @@ Otherwise, follow the [step-by-step GitHub token guide](../docs/github-token.md)
 Choose only the repository that will store your scores and give **Contents**
 read and write access. Enter the token on your own Scores page only.
 
-### 3. Check that it works
+### 3. Save your first game
 
-With today's completed scoreboard open, click **Check capture without saving**
-on Scores. This tests whether the extension can read the game without uploading
-anything. Click **Submit** when you're ready to save.
-
-### Check location capture
-
-**Check capture without saving** reports how many outlines, territory labels and map
-results were verified. An inside guess counts as verified. A miss needs a
-boundary pin that matches the recorded distance. Missing pins may appear as hollow estimates on the daily map.
-You can submit the same game again today to fill gaps.
+Leave the completed scoreboard open. On Scores, leave the box empty and click
+**Submit**. If capture fails, check the warning and retry while the game is still open.
 
 ### Recover past games
 
-1. Leave Anthropeum open. Select **Include missing past games without a scorecard** if you want new dates too. This starts checked. Uncheck it to limit recovery to games you already saved. Click **Check all past games** on Scores. This
-   read-only scan reports the compact record count and earliest available date.
+1. Leave Anthropeum open. Click **Check all past games** on Scores. This
+   read-only scan shows how many games can be updated.
 2. With GitHub connected, the scan also compares games with your saved scorecards.
 3. Click **Save changes** to publish the matching rounds, including
    guesses, to GitHub. Leave Scores open until the update finishes.
@@ -71,7 +63,7 @@ If capture stops working after a game update, you can still paste a scorecard.
 | What you see | What to do |
 | --- | --- |
 | **Score only** or no **Submit** button | Open your own hosted Scores page. Reload the extension, refresh Scores and clear the scorecard box. |
-| Automatic capture failed before building a scorecard | Nothing was saved. Keep the completed scoreboard open and run **Check capture without saving** for details. |
+| Automatic capture failed before building a scorecard | Nothing was saved. Keep the completed scoreboard open and retry **Submit**. |
 | Score saved but round details are missing | Retry today with the box empty, or paste the same card and click **Retry archive only**. This keeps the original card and adds missing details. |
 
 ## Other ways to save

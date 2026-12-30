@@ -21,7 +21,8 @@ function prepareScores(games){
     g.count = c => [...g.tiles].filter(x => x === c).length;
     const win = GAMES.slice(Math.max(0, i - 6), i + 1);
     g.avgScore = win.length === 7 ? mean(win.map(x => x.score)) : null;
-    g.avgPct = win.length === 7 && win.every(x=>Number.isFinite(x.pct)) ? mean(win.map(x => x.pct)) : null;
+    const known = win.map(x => x.pct).filter(Number.isFinite);
+    g.avgPct = win.length === 7 && known.length ? mean(known) : null;
   });
   longestStreak=streakForDates(GAMES.map(g=>g.date));
 

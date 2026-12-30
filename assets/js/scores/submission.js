@@ -125,13 +125,6 @@ function mergeAnswers(prior,next){
     for(const [k,v] of Object.entries(incoming))row.answer[k]??=v;
   });
 }
-function coverage(rows){
-  const labels=rows.filter(r=>r.answer?.polity).length;
-  const resolved=rows.filter(r=>r.answer?.inside===true||r.answer?.pin).length;
-  return rows.filter(r=>r.answer?.outline).length+'/10 territory outlines, '+labels+'/10 territory labels, '+resolved+'/10 verified map results.'+
-    (resolved<10?' Missing endpoints may use estimated directions. Reload the extension and retry today if needed.':'');
-}
-
 function statsRecord(game, result, statsOnly=false) {
   const record = statsOnly?{}:linkRecord(game.date, result.links);
   const valid = (x,limit) => Number.isInteger(x) && Math.abs(x)<=limit;
@@ -215,13 +208,16 @@ function archiveWarning(code, saved=true) {
 }
 
 function updatePreview() {
-  $('import-option').hidden=$('museum-status').dataset.history!=='archive';
-  $('include-new').disabled=capturing||saving;
+  if(local){
+    $('score-save').textContent='Submit';
+    $('score-save').disabled=true;
+    $('recover-games').hidden=false;
+    $('recover-games').disabled=true;
+    return;
+  }
   $('recover-games').hidden = $('museum-status').dataset.history!=='archive';
   $('save-recovered').disabled = capturing || saving || !githubToken;
   $('recover-games').disabled = capturing || saving;
-  $('capture-check').hidden = !automatic();
-  $('capture-check').disabled = capturing || saving;
   const text = $('score-input').value;
   const game = text.trim() ? submission(text) : null;
   $('score-save').textContent = !game && automatic() ? 'Submit' : game?.retry ? 'Retry archive only' :
@@ -262,27 +258,6 @@ $('token-form').addEventListener('submit', async e => {
 
 $('score-input').addEventListener('input', () => { setAddStatus(''); updatePreview(); });
 
-$('capture-check').addEventListener('click', async () => {
-  if (!automatic() || capturing || saving) return;
-  capturing = true;
-  updatePreview();
-  $('archive-warning').textContent = '';
-  setAddStatus('Checking the completed game without saving...');
-  try {
-    const date = todayISO();
-    const result = await captureLinks({date});
-    const game = autoGame(result,date);
-    if (game.error) { setAddStatus(''); return archiveWarning(game.error,false); }
-    const comparisons = result.rounds.filter(r=>r.vsAverage !== null).length;
-    const delta = result.vsAverage;
-    const average = delta === null ? 'Daily average unavailable.' :
-      delta === 0 ? 'Exactly average.' : fmt(Math.abs(delta))+' points '+(delta>0?'above':'below')+' average.';
-    setAddStatus('Verified '+fmt(game.score)+' points, top '+game.pct+'%, 10 links, 10 location and time scores, '+
-      '10 map guesses and years. '+comparisons+'/10 round comparisons. '+average+' '+coverage(statsRecord(game,result).rounds)+' Nothing saved.', 'good');
-  } catch { setAddStatus(''); archiveWarning('stats',false); }
-  finally { capturing = false; updatePreview(); }
-});
-
 // Only explicitly selected imports can create a missing game. IDs alone are not museum URLs.
 function recoveredGame(date,rows){
   const tiles=rows.map(({score})=>Object.keys(TILE_BAND).find(t=>{
@@ -293,14 +268,14 @@ function recoveredGame(date,rows){
   return {version:1,date,tiles,score:rows.reduce((sum,r)=>sum+r.score,0),
     percentile:null,scorecard:null,vsAverage:null,rounds:[]};
 }
-async function recoverDay(date,save=true,create=false){
+async function recoverDay(date,save=true){
   if(date>=todayISO()||new Date(date).toISOString().slice(0,10)!==date)return 0;
   const rows=await captureLinks({date,history:true});
   if(!Array.isArray(rows)||rows.length!==10)return 0;
   const path='/contents/data/'+gamePath(date);
   const response=await github(path+'?ref=main');
   const missing=response.status===404;
-  if(missing&&(!create||savedScores.has(date)))return 0;
+  if(missing&&savedScores.has(date))return 0;
   if(!missing&&!response.ok)throw Error();
   const file=missing?{}:await response.json();
   const game=missing?recoveredGame(date,rows):
@@ -341,52 +316,39 @@ function encodeGame(json){
   for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(str);
 }
-let recoverable=[],includeMissing=false;
-$('include-new').addEventListener('change',()=>{
-  recoverable=[];
-  $('save-recovered').hidden=true;
-  setAddStatus('Check past games again to preview this selection.');
-});
+let recoverable=[];
 async function checkHistory(save){
   if(capturing||saving||(save&&!githubToken))return;
   saving=true;
   updatePreview();
   $('archive-warning').textContent='';
   $('save-recovered').hidden=true;
-  setAddStatus('Checking saved game history...');
+  setAddStatus('Checking past games...');
   let count=0,failed=0;
   try{
-    if(!save)includeMissing=$('include-new').checked;
     const scan=save?null:await captureLinks({date:'scan',history:true});
     const dates=save?recoverable:scan?.dates;
-    const compact=scan?.compact||[];
     if(!Array.isArray(dates))return setAddStatus('Open Anthropeum in this browser and reload the extension to check past games.','bad');
     const past=[...new Set(dates.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d<todayISO()))];
     recoverable=[];
-    const summary='Found '+past.length+' past games in this browser. '+compact.length+' compact records'+
-      (compact.length?' dating back to '+compact[0]:'')+'. ';
-    if(!githubToken)return setAddStatus(summary+'Connect GitHub to compare these games to saved scorecards. Nothing saved.','good');
+    if(!githubToken)return setAddStatus('Connect GitHub to check past games.');
     for(const date of past){
       if(save&&count)await new Promise(resolve=>setTimeout(resolve,1100));
       setAddStatus((save?'Saving ':'Checking ')+date+'...');
       try{
-        if(await recoverDay(date,save,includeMissing)){
+        if(await recoverDay(date,save)){
           count++;
           if(!save)recoverable.push(date);
         }
       }catch{failed++}
     }
     $('save-recovered').hidden=!recoverable.length;
-    $('save-recovered').textContent='Save changes for '+count+(count===1?' game':' games');
+    $('save-recovered').textContent='Save changes';
     if(save&&count)refreshSavedScores();
-    const added=recoverable.filter(date=>!savedScores.has(date));
-    const projection=added.length?' '+added.length+' new date'+(added.length===1?'':'s')+
-      (added.length<=6?' ('+added.join(', ')+')':'')+'. Projected longest streak: '+
-      streakForDates([...savedScores.keys(),...added])+' days.':'';
-    const report=save?'Updated '+count+' of '+past.length+' games.'+(count?' Scores refreshed. Archive and Study update after GitHub rebuilds the indexes.':''):
-      summary+
-      (count?count+' games can be saved or updated, including public guess coordinates.':'No recoverable additions found.')+projection+' Nothing saved.';
-    setAddStatus(report+(failed?' Could not check or update '+failed+' games.':'')+(includeMissing?' Missing games will have no finish until you paste a matching card.':' Only matching saved games are included.'),failed?'bad':'good');
+    const games=count+(count===1?' game':' games');
+    const report=save?'Updated '+games+'.':count?'Found '+games+' to update.':failed?'':'All games are up to date.';
+    const error=failed?'Could not '+(save?'update ':'check ')+failed+(failed===1?' game.':' games.'):'';
+    setAddStatus([report,error].filter(Boolean).join(' '),failed?'bad':'good');
   }finally{saving=false;updatePreview()}
 }
 $('recover-games').addEventListener('click',()=>checkHistory(false));
@@ -439,7 +401,7 @@ $('score-form').addEventListener('submit', async e => {
          original.tiles!==record.tiles||original.score!==record.score||!Array.isArray(record.rounds)||
          (!game.capture&&record.percentile!==game.pct))return archiveWarning('conflict',false);
       if(!upgrade&&!canArchive(game.date)){
-        return setAddStatus('Already saved on GitHub. Nothing changed.','good');
+        return setAddStatus('Already saved.','good');
       }
     }else if(game.retry){
       return setAddStatus('The saved game could not be confirmed. Refresh and retry.','bad');
@@ -481,9 +443,9 @@ $('score-form').addEventListener('submit', async e => {
     refreshSavedScores();
     $('score-input').value='';
     if(warning){setAddStatus('');return archiveWarning(warning)}
-    const message=previous===JSON.stringify(record)?'Already saved on GitHub. Nothing changed.':!record.rounds.length?'Scorecard saved.':complete(record)?
-      'Scorecard and ten rounds saved.':'Scorecard and ten rounds saved. Some comparisons are unavailable. Retry today.';
-    setAddStatus(message+' '+(record.rounds.length?coverage(record.rounds):'')+' Archive and Study update after GitHub rebuilds the indexes.','good');
+    const message=previous===JSON.stringify(record)?'Already saved.':!record.rounds.length?'Scorecard saved.':
+      complete(record)?'Game saved.':'Game saved. Some comparisons are missing.';
+    setAddStatus(message,'good');
   }catch{
     setAddStatus('Could not confirm the game on GitHub. Check the connection and retry.','bad');
   }finally{

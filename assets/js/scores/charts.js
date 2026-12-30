@@ -87,7 +87,13 @@ function timeChart(el, opts) {
   });
   plotted.forEach(g => { s += '<circle cx="' + X(g) + '" cy="' + Y(g[opts.key]) + '" r="3" fill="var(--muted)" fill-opacity=".6"/>'; });
   const line = view.filter(g => g[opts.avg] !== null);
-  if (line.length > 1) s += '<path d="M' + line.map(g => X(g).toFixed(1) + ',' + Y(g[opts.avg]).toFixed(1)).join('L') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  if (line.length > 1) {
+    const path = line.map((g,i) => {
+      const command = i && g.index === line[i-1].index + 1 ? 'L' : 'M';
+      return command + X(g).toFixed(1) + ',' + Y(g[opts.avg]).toFixed(1);
+    }).join('');
+    s += '<path d="' + path + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
   if (line.length) {
     const e = line[line.length - 1];
     s += '<circle cx="' + X(e) + '" cy="' + Y(e[opts.avg]) + '" r="4" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>';

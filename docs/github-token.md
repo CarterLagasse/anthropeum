@@ -35,8 +35,7 @@ On the setup page, confirm the repository name before clicking **Initialize my t
 3. Look for **A token is saved in this browser.** Scores stores it in this
    browser's local storage. The extension never receives it.
 
-**Check capture without saving** tests the extension only. The first real
-submission tests writing a file. Game records, including guesses, are public
+Game records, including guesses, are public
 immediately when saved to a public repository.
 
 ## Troubleshooting

@@ -4,8 +4,8 @@ Track your scores, browse past games and study your guesses on your own GitHub P
 
 ## Start your own tracker
 
-1. **Fork** this repository into your personal GitHub account. Keep the default branch named `main`. Start from the original project so initialization can recognize the inherited data.
-2. Open **Actions** in your fork and enable workflows. Under **Settings → Pages**, choose **GitHub Actions** as the source.
+1. **Fork** this repository into your personal GitHub account. 
+2. In your forked repository, open **Actions** and enable workflows. Under **Settings → Pages**, choose **GitHub Actions** as the source.
 3. Run **Actions → Publish Tracker → Run workflow** on `main` once. When it finishes, open your URL under **Settings → Pages**, normally `https://USERNAME.github.io/REPOSITORY/`.
 4. Verify the fork name. Enter a [fine-grained token](docs/github-token.md) for this fork with **Contents → Read and write**. Click **Initialize my tracker** and confirm. This clears inherited games from main without creating a backup. Git history stays intact. The dashboard opens after deployment.
 5. Follow the [extension setup](extension/README.md#first-time-setup). To bring in games from this browser, open Anthropeum and choose **Check all past games** on Scores. Review the count before saving.

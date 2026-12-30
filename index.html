@@ -7,10 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/theme.css">
-<script src="assets/js/shared/updates.js"></script>
-<script src="assets/js/shared/preferences.js"></script>
-<link rel="stylesheet" href="assets/css/scores.css">
+<link rel="stylesheet" href="assets/css/theme.css?v=051ed3b592">
+<script src="assets/js/shared/updates.js?v=2bdaa295ff"></script>
+<script src="assets/js/shared/preferences.js?v=b7990a1f78"></script>
+<link rel="stylesheet" href="assets/css/scores.css?v=04e3d8f9fd">
 </head>
 <body>
 <div class="wrap" id="dashboard">
@@ -49,19 +49,19 @@
   <section class="card" id="add-score">
     <div class="add-head">
       <h2>Add a score</h2>
-      <span class="add-note">Only the owner can add scores</span>
+      <span class="add-note">Only the owner can add scores. Scores and guesses are public.</span>
     </div>
     <form class="add-form" id="score-form">
       <div class="add-row">
         <textarea id="score-input" rows="3" aria-label="Share text from the game" spellcheck="false" autocomplete="off"></textarea>
-        <button class="chip primary" id="score-save" type="submit" disabled>Add score</button>
+        <div class="score-buttons">
+          <button class="chip primary" id="score-save" type="submit" disabled>Add score</button>
+          <button type="button" class="chip" id="recover-games" hidden>Check all past games</button>
+        </div>
       </div>
       <div class="add-preview" id="score-preview"></div>
     </form>
-    <p class="add-status" id="museum-status" data-capture="2" data-stats="3" data-round-errors="1" role="status">Score only. Connect the extension to capture the scorecard and round details.</p>
-    <button type="button" class="chip" id="capture-check" hidden>Check capture without saving</button>
-    <label id="import-option" class="note" hidden><input type="checkbox" id="include-new" checked> Include missing past games without a scorecard</label>
-    <button type="button" class="chip" id="recover-games" hidden>Check all past games</button>
+    <p class="add-status" id="museum-status" data-capture="2" data-stats="3" data-round-errors="1" role="status">Paste your scorecard or connect the extension to capture it automatically.</p>
     <button type="button" class="chip" id="save-recovered" hidden>Save missing details</button>
     <p class="add-status" id="add-status" role="status"></p>
     <div id="archive-warning" role="alert" aria-atomic="true"></div>
@@ -153,9 +153,9 @@
 <script src="tracker.js"></script>
 <script src="assets/js/shared/data.js"></script>
 <script src="assets/js/shared/scoring.js"></script>
-<script src="assets/js/scores/statistics.js"></script>
-<script src="assets/js/scores/charts.js"></script>
-<script src="assets/js/scores/submission.js"></script>
-<script src="assets/js/scores/dashboard.js"></script>
+<script src="assets/js/scores/statistics.js?v=550572c33e"></script>
+<script src="assets/js/scores/charts.js?v=23f68b6a61"></script>
+<script src="assets/js/scores/submission.js?v=3055a4963d"></script>
+<script src="assets/js/scores/dashboard.js?v=a117a07b1a"></script>
 </body>
 </html>

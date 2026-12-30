@@ -186,6 +186,12 @@ async function startDashboard(){
   const root=$('dashboard');
   const setupPreview=local&&location.search==='?setup';
   root.classList.toggle('readonly',!canSave&&!setupPreview);
+  if(local){
+    root.classList.add('local-preview');
+    $('score-input').disabled=true;
+    $('museum-status').textContent='Local preview ? Submit and recovery are available on the published site.';
+    updatePreview();
+  }
   if(setupPreview){
     for(const el of root.querySelectorAll('#token-card input, #token-card button, #add-score input, #add-score textarea, #add-score button'))el.disabled=true;
     $('token-form').hidden=false;

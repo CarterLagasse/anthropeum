@@ -61,10 +61,11 @@ async function submit(text=''){
 }
 const current=()=>[...files.values()][0];
 (async()=>{
-  result=stats;
-  await elements['capture-check'].click();
+  result={...stats,rounds:stats.rounds.slice(1)};
+  await submit();
   assert.equal(puts,0);
-  assert.match(elements['add-status'].textContent,/Nothing saved/);
+  assert.match(alert.textContent,/Nothing submitted/);
+  result=stats;
   await submit();
   assert.equal(puts,1);
   assert.equal(current().scorecard,original);
@@ -135,9 +136,10 @@ const current=()=>[...files.values()][0];
   await elements['recover-games'].click();
   assert.equal(puts,beforeScan);
   assert.equal(elements['save-recovered'].hidden,false);
-  assert.match(elements['add-status'].textContent,/2000-12-31/);
+  assert.equal(elements['add-status'].textContent,'Found 1 game to update.');
   await elements['save-recovered'].click();
   assert.equal(puts,beforeScan+1);
+  assert.equal(elements['add-status'].textContent,'Updated 1 game.');
   assert.equal(files.get(priorPath).rounds[0].answer.polity,'Example');
   assert.equal(files.get(priorPath).scorecard,past);
   assert.equal(await run("recoverDay('2000-12-31')"),0);
@@ -155,10 +157,9 @@ const current=()=>[...files.values()][0];
   const beforeImport=puts;
   run("savedScores.set('2000-12-29',{date:'2000-12-29',score:80000,pct:10,tiles:'GGGGGGGGGG'});refreshSavedScores()");
   assert.equal(run('longestStreak'),2);
-  assert.equal(await run("recoverDay('2000-12-30',true)"),0);
-  assert.equal(await run("recoverDay('2000-12-30',false,true)"),1);
+  assert.equal(await run("recoverDay('2000-12-30',false)"),1);
   assert.equal(puts,beforeImport);
-  assert.equal(await run("recoverDay('2000-12-30',true,true)"),1);
+  assert.equal(await run("recoverDay('2000-12-30',true)"),1);
   run('refreshSavedScores()');
   assert.equal(run('longestStreak'),4);
   assert.equal(run('GAMES.length'),4);
@@ -172,12 +173,17 @@ const current=()=>[...files.values()][0];
   assert.equal(recovered.percentile,null);
   assert.equal(recovered.score,70000);
   assert.equal(recovered.tiles,'GGGGGGGGGG');
-  assert.equal(await run("recoverDay('2000-12-30',true,true)"),0);
+  assert.equal(await run("recoverDay('2000-12-30',true)"),0);
   const card=past.replace('Dec 31','Dec 30');
   await submit(card);
   assert.equal(files.get(nextPath).scorecard,card);
   assert.deepEqual(files.get(nextPath).rounds,recovered.rounds);
   run("prepareScores([{date:'2000-12-30',score:70000,pct:null,tiles:'GGGGGGGGGG'}])");
   assert.equal(run('GAMES[0].vsTypical'),null);
+  run(`prepareScores([0,10,20,30,40,50,null,null,null,null,null,null,null,70].map((pct,i)=>({
+    date:'2001-01-'+String(i+1).padStart(2,'0'),score:70000,tiles:'GGGGGGGGGG',pct
+  })))`);
+  assert.deepEqual([...run('GAMES.slice(5).map(g=>g.avgPct)')],[null,25,30,35,40,45,50,null,70]);
+  assert.equal(run('GAMES[6].pct'),null);
   console.log('Unified submissions, retries and scorecard checks passed');
 })();
