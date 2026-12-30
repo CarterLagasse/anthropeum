@@ -21,6 +21,11 @@ the submitted text. Blank submissions construct the share format from the
 completed game and the displayed top percentage. A retry keeps the stored card
 and percentile even if the live ranking has changed.
 
+When importing a missing date from completed browser history, ten validated rounds
+supply the total and tiles. Both `scorecard` and `percentile` are null until a
+matching card is pasted in Scores. Unknown finishes are excluded from percentile
+statistics and difficulty calculations. A matching card preserves the rounds.
+
 An empty array marks a score-only day. A detailed game has ten rounds. Each
 includes the one-based round number, museum (`met` or `cleveland`), museumId,
 url, score, locationScore, timeScore, distanceKm, yearError, vsAverage and
@@ -52,9 +57,11 @@ records without this object remain valid.
 ## Past games
 
 Recovery scans full records and the browser's `anthropeum:archive:v1` object.
-It only adds data to existing scorecards after checking the date, total, tile
-bands and component scores. When rounds exist, guesses and errors must match
-as well. History cannot restore rendered boundary pins or territory outlines.
+With **Include missing past games** checked, recovery can create dates without
+a scorecard. The scan is read-only until you confirm the save. Scores recomputes
+streaks, totals, averages and charts from all confirmed dates immediately.
+Existing cards must match the date, total, tile bands and component scores.
+When rounds exist, guesses and errors must match as well. History cannot restore rendered boundary pins or territory outlines.
 
 Each unresolved round retains a string `artifactId` with null `url`, `museum`
 and `museumId`. Other rounds on the same day can have verified museum links.

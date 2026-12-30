@@ -19,10 +19,11 @@ const files=new Map();
 const original='Anthropeum.com · Jan 1 2001\n'+'🟩'.repeat(10)+'\n70,000 · top 20% of players today';
 const file=text=>({ok:true,json:async()=>({sha:'original',content:Buffer.from(text).toString('base64')})});
 const context=vm.createContext({
-  location:{hostname:"localhost"},Date:LocalDate,atob,TextDecoder,document,window,innerWidth:1100,addEventListener(){},TextEncoder,btoa,
+  TRACKER:{repository:'sample/scores',upstream:'other/tracker'},location:{hostname:"sample.github.io",pathname:'/scores/',protocol:'https:'},Date:LocalDate,atob,TextDecoder,document,window,innerWidth:1100,addEventListener(){},TextEncoder,btoa,
   MessageChannel,setTimeout,clearTimeout,localStorage:{getItem:()=> 'test-only'},
   chrome:{runtime:{sendMessage:async msg=>{messages.push(msg);return msg.date==='scan'?{dates:['2000-12-31'],compact:['2000-12-31']}:result}}},
   fetch:async(url,opts)=>{
+    assert.ok(url.startsWith('https://api.github.com/repos/sample/scores/'));
     assert.match(url,/contents\/data\/games\/\d{4}\/\d{4}-\d\d-\d\d\.json/);
     const path=url.split('?')[0];
     const prior=files.get(path);
@@ -42,6 +43,7 @@ const load=path=>run(fs.readFileSync(path,'utf8'));
 for(const name of ['shared/formatting','shared/data','shared/scoring','scores/statistics','scores/submission'])
   load('assets/js/'+name+'.js');
 run(fs.readFileSync('assets/js/scores/dashboard.js','utf8').split('startDashboard().catch')[0]);
+run('drawAll=()=>{}; drawRanges=()=>{}');
 const input=elements['score-input'];
 context.Event=Event;
 input.dispatchEvent=e=>input[e.type]();
@@ -148,5 +150,34 @@ const current=()=>[...files.values()][0];
   assert.equal(files.get(priorPath).rounds[0].artifactId,'0');
   assert.equal(await run("recoverDay('2000-12-31')"),0);
   assert.equal(run("encodeGame('x'.repeat(210000)).length"),280000);
+  const nextPath=priorPath.replace('12-31','12-30');
+  assert.equal(run("streakForDates(['2001-01-01','2000-12-30','2000-12-31','2000-12-31'])"),3);
+  const beforeImport=puts;
+  run("savedScores.set('2000-12-29',{date:'2000-12-29',score:80000,pct:10,tiles:'GGGGGGGGGG'});refreshSavedScores()");
+  assert.equal(run('longestStreak'),2);
+  assert.equal(await run("recoverDay('2000-12-30',true)"),0);
+  assert.equal(await run("recoverDay('2000-12-30',false,true)"),1);
+  assert.equal(puts,beforeImport);
+  assert.equal(await run("recoverDay('2000-12-30',true,true)"),1);
+  run('refreshSavedScores()');
+  assert.equal(run('longestStreak'),4);
+  assert.equal(run('GAMES.length'),4);
+  assert.equal(run('GAMES[1].pct'),null);
+  assert.equal(run('GAMES[1].vsTypical'),null);
+  assert.equal(run('mean(view.map(g=>g.score))'),72500);
+  assert.equal(run('finishes(view).length'),3);
+  assert.equal(run('archivedDays.has("2000-12-30")'),true);
+  const recovered=files.get(nextPath);
+  assert.equal(recovered.scorecard,null);
+  assert.equal(recovered.percentile,null);
+  assert.equal(recovered.score,70000);
+  assert.equal(recovered.tiles,'GGGGGGGGGG');
+  assert.equal(await run("recoverDay('2000-12-30',true,true)"),0);
+  const card=past.replace('Dec 31','Dec 30');
+  await submit(card);
+  assert.equal(files.get(nextPath).scorecard,card);
+  assert.deepEqual(files.get(nextPath).rounds,recovered.rounds);
+  run("prepareScores([{date:'2000-12-30',score:70000,pct:null,tiles:'GGGGGGGGGG'}])");
+  assert.equal(run('GAMES[0].vsTypical'),null);
   console.log('Unified submissions, retries and scorecard checks passed');
 })();

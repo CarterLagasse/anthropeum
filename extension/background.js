@@ -304,7 +304,11 @@ async function pastRounds(date) {
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id ||
       !sender.tab || sender.frameId !== 0) return;
-  if(message.type==='past-rounds') pastRounds(message.date).then(respond,()=>respond(null));
-  else if(message.type==='archive-score') archiveScore(message).then(respond, () => respond('failed'));
+  if(!['past-rounds','archive-score'].includes(message.type))return;
+  chrome.storage.local.get('tracker').then(({tracker})=>{
+    const url=new URL(sender.url);
+    if(!tracker||![tracker,tracker+'index.html'].includes(url.origin+url.pathname))return null;
+    return message.type==='past-rounds'?pastRounds(message.date):archiveScore(message);
+  }).then(respond,()=>respond(null));
   return true;
 });

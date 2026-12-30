@@ -84,6 +84,17 @@ class Archive(unittest.TestCase):
             self.assertEqual(json.loads((folder / "scores.json").read_text()), [validate(game)])
             self.assertEqual(json.loads(self.path.read_text(encoding="utf8")), game)
 
+    def test_recovered_indexes(self):
+        game = dict(sample(), scorecard=None, percentile=None)
+        for row in game["rounds"]:
+            row.update(artifactId=str(row["museumId"]), museum=None, museumId=None, url=None)
+        self.path.write_text(json.dumps(game))
+        build(self.root)
+        folder = self.root / "data/generated"
+        self.assertEqual(json.loads((folder / "scores.json").read_text()), [validate(game)])
+        self.assertEqual(json.loads((folder / "dates.json").read_text()), [game["date"]])
+        self.assertEqual(json.loads((folder / "gallery.json").read_text()), [])
+
     def test_original_text(self):
         for end in ["", "\n", "\r\n"]:
             card = sample()["scorecard"].rstrip()+end
@@ -127,5 +138,5 @@ class Archive(unittest.TestCase):
         self.assertTrue(card.exists())
 
     def test_real_games(self):
-        self.assertTrue(load_games())
+        self.assertIsInstance(load_games(), dict)
 

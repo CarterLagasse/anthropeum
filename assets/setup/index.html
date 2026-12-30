@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
+<title>Set up Anthropeum</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&amp;display=swap">
+<link rel="stylesheet" href="../css/theme.css">
+<link rel="stylesheet" href="../css/scores.css">
+<link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="page-heading">
+    <h1>Anthropeum Scores</h1>
+    <div class="strip" aria-hidden="true"><i class="t B"></i><i class="t G"></i><i class="t Y"></i><i class="t R"></i></div>
+  </header>
+  <div class="score-info">
+    <p class="lede">Welcome! Let’s set up your tracker for <strong id="repo">OWNER/REPOSITORY</strong></p>
+  </div>
+  <section class="card">
+    <h2>Connect GitHub</h2>
+    <p class="note">Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for this fork only. Give <b>Contents</b> read and write access. <a id="guide" target="_blank" rel="noopener">Step-by-step guide</a></p>
+    <form class="add-form" id="setup">
+      <label for="token">GitHub token
+      <input id="token" type="password" autocomplete="off" required disabled></label>
+      <label class="remember"><input type="checkbox" id="remember" disabled> Save this token in this browser for scoring</label>
+      <p class="notice">Initializing removes all games from your fork’s main branch. Git history stays intact. The original repository is unaffected.</p>
+      <div class="add-actions"><button class="chip primary" id="start" disabled>Initialize my tracker</button></div>
+    </form>
+    <p class="add-status" id="status" role="status"></p>
+  </section>
+  <p class="stamp"><a id="manual" target="_blank" rel="noopener">Initialize manually on GitHub</a> · <a id="runs" target="_blank" rel="noopener">View workflow runs</a></p>
+</main>
+<script src="setup.js"></script>
+</body>
+</html>

@@ -8,10 +8,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/theme.css">
+<script src="assets/js/shared/updates.js"></script>
+<script src="assets/js/shared/preferences.js"></script>
 <link rel="stylesheet" href="assets/css/scores.css">
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="dashboard">
   <header class="page-heading">
     <h1><span>Anthropeum </span>Scores</h1>
     <nav class="main-tabs" aria-label="Main">
@@ -35,6 +37,15 @@
     <div class="kpis" id="kpis"></div>
   </section>
 
+  <section class="card" id="welcome" hidden>
+    <h2>Welcome to your archive</h2>
+    <ol>
+      <li>Follow the <a id="token-guide" target="_blank" rel="noopener">token guide</a> and save your token <a href="#token-card">below</a>.</li>
+      <li>For round details, <a id="install-guide" target="_blank" rel="noopener">install the extension</a> and click <strong>Connect</strong> on this page.</li>
+      <li>Leave Anthropeum open. Check past games or submit your first completed game. You can also paste a scorecard on its own.</li>
+    </ol>
+    <p class="note">Saved scores and guesses are public.</p>
+  </section>
   <section class="card" id="add-score">
     <div class="add-head">
       <h2>Add a score</h2>
@@ -49,6 +60,7 @@
     </form>
     <p class="add-status" id="museum-status" data-capture="2" data-stats="3" data-round-errors="1" role="status">Score only. Connect the extension to capture the scorecard and round details.</p>
     <button type="button" class="chip" id="capture-check" hidden>Check capture without saving</button>
+    <label id="import-option" class="note" hidden><input type="checkbox" id="include-new" checked> Include missing past games without a scorecard</label>
     <button type="button" class="chip" id="recover-games" hidden>Check all past games</button>
     <button type="button" class="chip" id="save-recovered" hidden>Save missing details</button>
     <p class="add-status" id="add-status" role="status"></p>
@@ -119,6 +131,7 @@
 
   <section class="card" id="token-card">
     <h2>GitHub token</h2>
+    <p class="note" id="destination"></p>
     <form class="add-form" id="token-form" hidden>
       <label for="token-input"><span>Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">token</a> to add scores.</span>
         <input id="token-input" type="password" autocomplete="off" spellcheck="false" required>
@@ -137,6 +150,7 @@
 <div id="tip" role="status"></div>
 
 <script src="assets/js/shared/formatting.js"></script>
+<script src="tracker.js"></script>
 <script src="assets/js/shared/data.js"></script>
 <script src="assets/js/shared/scoring.js"></script>
 <script src="assets/js/scores/statistics.js"></script>

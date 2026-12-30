@@ -27,7 +27,7 @@ async function run(preview,hosted=false,todayOnly=false,partial=false) {
     return {ok:true,json:async()=>url.endsWith('gallery.json') ? ['2999-01-01','2001-01-01'] :
       {date:'2001-01-01',...record}};
   };
-  vm.runInNewContext(js,{document,AbortSignal,setTimeout:f=>f(),location:{hostname:hosted?'carterlagasse.github.io':'localhost',hash:preview?'#preview':'',protocol:preview?'file:':'https:'},Option:class{constructor(t,v){this.value=v}},fetch});
+  vm.runInNewContext(js,{document,AbortSignal,setTimeout:f=>f(),TRACKER:{repository:'sample/scores'},location:{pathname:'/scores/collection.html',hostname:hosted?'sample.github.io':'localhost',hash:preview?'#preview':'',protocol:preview?'file:':'https:'},Option:class{constructor(t,v){this.value=v}},fetch});
   await new Promise(resolve=>setImmediate(resolve));
   if(todayOnly&&hosted){
     assert.equal(requests.length,1);

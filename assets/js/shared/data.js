@@ -1,10 +1,16 @@
 'use strict';
 const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const local=['localhost','127.0.0.1'].includes(location.hostname);
-const rawRepo='https://raw.githubusercontent.com/CarterLagasse/anthropeum/main/data/';
+const trackerRepo=globalThis.TRACKER?.repository||'';
+const [trackerOwner,trackerName]=trackerRepo.split('/');
+const hostedTracker=location.protocol==='https:' &&
+  location.hostname===trackerOwner.toLowerCase()+'.github.io' &&
+  location.pathname?.startsWith('/'+trackerName+'/');
+const rawRepo='https://raw.githubusercontent.com/'+trackerRepo+'/main/data/';
 async function read(path){
   // Bot commits may update main before the Pages copy refreshes.
-  const live=location.protocol==='file:'||location.hostname==='carterlagasse.github.io';
+  if(!local&&!hostedTracker&&location.protocol!=='file:')throw Error('Initialize this tracker first');
+  const live=hostedTracker||location.protocol==='file:';
   const bases=live?[rawRepo,'data/']:['data/'];
   for(const base of bases){
     try{

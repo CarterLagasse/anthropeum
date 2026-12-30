@@ -204,3 +204,9 @@ footer a { color: inherit; }
 tr[data-game]:hover,tr[data-game]:focus-visible{background:var(--accent-wash)}
 tr[data-game] .archived-date,.card[data-game] .eyebrow{color:var(--accent)}
 tr[data-game] .archived-date::after,.card[data-game] .eyebrow::after{content:' \2197';font-size:.9em}
+
+#dashboard.empty > :is(.controls, section:not(#welcome, #add-score, #token-card)),
+#dashboard.readonly :is(#token-card, #add-score),
+#dashboard.readonly #welcome ol { display:none }
+#welcome ol { line-height:1.65; padding-left:1.3em }
+#import-option:not([hidden]) { display:block; margin:12px 0 }

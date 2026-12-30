@@ -1,0 +1,35 @@
+name: Initialize Tracker
+on:
+  repository_dispatch:
+    types: [initialize-tracker]
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type owner/repository to clear inherited games on main"
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency: tracker-maintenance
+jobs:
+  clear:
+    if: github.ref == 'refs/heads/main' && github.event.repository.fork
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify fork and rebuild empty indexes
+        env:
+          CONFIRM: ${{ inputs.confirm || github.event.client_payload.confirm }}
+          IS_FORK: ${{ github.event.repository.fork }}
+        run: python -B scripts/tracker.py initialize
+      - name: Publish initialized tracker
+        env:
+          MESSAGE: Initialize Tracker
+        run: |
+          git add -u -- data tracker.js
+          git add data/generated tracker.js
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "$MESSAGE"
+          git push origin HEAD:main

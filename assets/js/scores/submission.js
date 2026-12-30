@@ -1,8 +1,18 @@
 'use strict';
-const REPO_API = 'https://api.github.com/repos/CarterLagasse/anthropeum';
-const TOKEN_KEY = 'anthropeum-github-token';
+const REPO_API = 'https://api.github.com/repos/'+trackerRepo;
+const TOKEN_KEY = 'anthropeum-github-token:'+trackerRepo;
+const canSave=hostedTracker&&['/'+trackerName+'/', '/'+trackerName+'/index.html'].includes(location.pathname);
 let githubToken = null;
-try { githubToken = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+if(canSave)try {
+  githubToken = localStorage.getItem(TOKEN_KEY);
+  if(!githubToken && trackerRepo===TRACKER.upstream){
+    githubToken=localStorage.getItem('anthropeum-github-token');
+    if(githubToken){
+      localStorage.setItem(TOKEN_KEY,githubToken);
+      localStorage.removeItem('anthropeum-github-token');
+    }
+  }
+} catch (e) {}
 
 const savedScores = new Map();
 let capturing=false,saving=false;
@@ -41,7 +51,7 @@ function setStatus(id, text, kind) {
 const setAddStatus = (text, kind) => setStatus('add-status', text, kind);
 const setTokenStatus = (text, kind) => setStatus('token-status', text, kind);
 
-const github = (path, options) => fetch(REPO_API + path, {
+const github = (path, options) => !canSave ? Promise.reject(Error("Unconfigured tracker")) : fetch(REPO_API + path, {
   cache: 'no-store',
   ...options,
   headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + githubToken, ...(options && options.headers) }
@@ -49,7 +59,7 @@ const github = (path, options) => fetch(REPO_API + path, {
 
 function explainGithubFailure(status) {
   if (status === 401) return 'GitHub rejected the token. It may have expired, so remove it and add a new one.';
-  if (status === 403 || status === 404) return 'This token can\'t write to the repo. It needs Contents set to read and write for anthropeum.';
+  if (status === 403 || status === 404) return 'This token can\'t write to the repo. It needs Contents set to read and write for '+trackerRepo+'.';
   if (status === 409 || status === 422) return 'GitHub already has a file for this date, so nothing was changed.';
   return 'GitHub returned an error (' + status + '), so nothing was saved. Try again in a moment.';
 }
@@ -64,7 +74,7 @@ function submission(text) {
   const game = parseShareText(text);
   if (game.error) return game;
   const prior = savedScores.get(game.date);
-  if (!prior) return game;
+  if (!prior || (prior.pct===null && prior.score===game.score && prior.tiles===game.tiles)) return game;
   if (!canArchive(game.date)) return {error: longLabel(game.date) + ' already has a score.'};
   if (prior.score !== game.score || prior.tiles !== game.tiles || prior.pct !== game.pct)
     return {error: 'This result differs from the saved score. Nothing changed.'};
@@ -205,6 +215,8 @@ function archiveWarning(code, saved=true) {
 }
 
 function updatePreview() {
+  $('import-option').hidden=$('museum-status').dataset.history!=='archive';
+  $('include-new').disabled=capturing||saving;
   $('recover-games').hidden = $('museum-status').dataset.history!=='archive';
   $('save-recovered').disabled = capturing || saving || !githubToken;
   $('recover-games').disabled = capturing || saving;
@@ -223,14 +235,14 @@ function updatePreview() {
 $('token-form').addEventListener('submit', async e => {
   e.preventDefault();
   const candidate = $('token-input').value.trim();
-  if (!candidate) return;
+  if (!candidate||!canSave) return;
   $('token-save').disabled = true;
   setTokenStatus('Checking the token...');
   githubToken = candidate;
   try {
     const res = await github('');
     const info = res.ok ? await res.json() : null;
-    if (!res.ok || !info.permissions || !info.permissions.push) {
+    if (!res.ok || info.full_name?.toLowerCase()!==trackerRepo.toLowerCase() || !info.permissions || !info.permissions.push) {
       githubToken = null;
       setTokenStatus(res.ok ? explainGithubFailure(403) : explainGithubFailure(res.status), 'bad');
       return;
@@ -271,19 +283,32 @@ $('capture-check').addEventListener('click', async () => {
   finally { capturing = false; updatePreview(); }
 });
 
-// Explicit recovery only. Never create an old game or infer its links.
-async function recoverDay(date,save=true){
+// Only explicitly selected imports can create a missing game. IDs alone are not museum URLs.
+function recoveredGame(date,rows){
+  const tiles=rows.map(({score})=>Object.keys(TILE_BAND).find(t=>{
+    const [lo,hi]=TILE_BAND[t];
+    return Number.isInteger(score)&&score>=lo&&score<=hi;
+  })).join('');
+  if(tiles.length!==10)throw Error('Invalid recovered tiles');
+  return {version:1,date,tiles,score:rows.reduce((sum,r)=>sum+r.score,0),
+    percentile:null,scorecard:null,vsAverage:null,rounds:[]};
+}
+async function recoverDay(date,save=true,create=false){
+  if(date>=todayISO()||new Date(date).toISOString().slice(0,10)!==date)return 0;
   const rows=await captureLinks({date,history:true});
   if(!Array.isArray(rows)||rows.length!==10)return 0;
   const path='/contents/data/'+gamePath(date);
   const response=await github(path+'?ref=main');
-  if(response.status===404)return 0;
-  if(!response.ok)throw Error();
-  const file=await response.json();
-  const game=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))));
-  if(!file.sha||game.date!==date||game.version!==1||!Array.isArray(game.rounds)||![0,10].includes(game.rounds.length))return 0;
+  const missing=response.status===404;
+  if(missing&&(!create||savedScores.has(date)))return 0;
+  if(!missing&&!response.ok)throw Error();
+  const file=missing?{}:await response.json();
+  const game=missing?recoveredGame(date,rows):
+    JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))));
+  if((!missing&&!file.sha)||game.date!==date||game.version!==1||!Array.isArray(game.rounds)||![0,10].includes(game.rounds.length))return 0;
   const links=game.rounds.map(r=>r.url);
-  const original=parseShareText(game.scorecard);
+  const original=game.scorecard===null&&game.percentile===null?
+    {...recoveredGame(date,rows),pct:null}:parseShareText(game.scorecard);
   if(original.date!==date||original.score!==game.score||original.tiles!==game.tiles||original.pct!==game.percentile)return 0;
   const statsOnly=!links.length||links.includes(null);
   const ids=rows.map(r=>typeof r.artifactId==='string'||Number.isSafeInteger(r.artifactId)?String(r.artifactId):'');
@@ -301,7 +326,13 @@ async function recoverDay(date,save=true){
   const content=encodeGame(JSON.stringify(game,null,2)+'\n');
   const saved=await github(path,{method:'PUT',body:JSON.stringify({branch:'main',sha:file.sha,content,message:'Add missing game details for '+date})});
   if(!saved.ok)throw Error();
+  rememberGame(game);
   return 1;
+}
+function rememberGame(record){
+  const {date,score,tiles,percentile:pct}=record;
+  savedScores.set(date,{date,score,tiles,pct});
+  if(record.rounds.length===10)archivedDays.add(date);
 }
 // Chunk large map records to avoid the browser's argument count limit.
 function encodeGame(json){
@@ -310,7 +341,12 @@ function encodeGame(json){
   for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(str);
 }
-let recoverable=[];
+let recoverable=[],includeMissing=false;
+$('include-new').addEventListener('change',()=>{
+  recoverable=[];
+  $('save-recovered').hidden=true;
+  setAddStatus('Check past games again to preview this selection.');
+});
 async function checkHistory(save){
   if(capturing||saving||(save&&!githubToken))return;
   saving=true;
@@ -320,6 +356,7 @@ async function checkHistory(save){
   setAddStatus('Checking saved game history...');
   let count=0,failed=0;
   try{
+    if(!save)includeMissing=$('include-new').checked;
     const scan=save?null:await captureLinks({date:'scan',history:true});
     const dates=save?recoverable:scan?.dates;
     const compact=scan?.compact||[];
@@ -333,18 +370,23 @@ async function checkHistory(save){
       if(save&&count)await new Promise(resolve=>setTimeout(resolve,1100));
       setAddStatus((save?'Saving ':'Checking ')+date+'...');
       try{
-        if(await recoverDay(date,save)){
+        if(await recoverDay(date,save,includeMissing)){
           count++;
           if(!save)recoverable.push(date);
         }
       }catch{failed++}
     }
     $('save-recovered').hidden=!recoverable.length;
-    $('save-recovered').textContent='Save missing details for '+count+(count===1?' game':' games');
-    const report=save?'Updated '+count+' of '+past.length+' games.':
+    $('save-recovered').textContent='Save changes for '+count+(count===1?' game':' games');
+    if(save&&count)refreshSavedScores();
+    const added=recoverable.filter(date=>!savedScores.has(date));
+    const projection=added.length?' '+added.length+' new date'+(added.length===1?'':'s')+
+      (added.length<=6?' ('+added.join(', ')+')':'')+'. Projected longest streak: '+
+      streakForDates([...savedScores.keys(),...added])+' days.':'';
+    const report=save?'Updated '+count+' of '+past.length+' games.'+(count?' Scores refreshed. Archive and Study update after GitHub rebuilds the indexes.':''):
       summary+
-      (count?count+' matching games can gain details, including public guess coordinates.':'No recoverable additions found.')+' Nothing saved.';
-    setAddStatus(report+(failed?' Could not check or update '+failed+' games.':'')+' Only existing scorecards with matching totals and tiles can be filled.',failed?'bad':'good');
+      (count?count+' games can be saved or updated, including public guess coordinates.':'No recoverable additions found.')+projection+' Nothing saved.';
+    setAddStatus(report+(failed?' Could not check or update '+failed+' games.':'')+(includeMissing?' Missing games will have no finish until you paste a matching card.':' Only matching saved games are included.'),failed?'bad':'good');
   }finally{saving=false;updatePreview()}
 }
 $('recover-games').addEventListener('click',()=>checkHistory(false));
@@ -386,12 +428,17 @@ $('score-form').addEventListener('submit', async e => {
       const bytes=Uint8Array.from(atob(file.content),c=>c.charCodeAt(0));
       record=JSON.parse(new TextDecoder().decode(bytes));
       previous=JSON.stringify(record);
+      const upgrade=record.scorecard===null&&record.percentile===null&&record.rounds?.length===10;
+      if(upgrade){
+        record.scorecard=game.scorecard;
+        record.percentile=game.pct;
+      }
       const original=parseShareText(record.scorecard);
       if(!file.sha||record.version!==1||record.date!==game.date||record.score!==game.score||
          record.tiles!==game.tiles||original.date!==record.date||original.pct!==record.percentile||
          original.tiles!==record.tiles||original.score!==record.score||!Array.isArray(record.rounds)||
          (!game.capture&&record.percentile!==game.pct))return archiveWarning('conflict',false);
-      if(!canArchive(game.date)){
+      if(!upgrade&&!canArchive(game.date)){
         return setAddStatus('Already saved on GitHub. Nothing changed.','good');
       }
     }else if(game.retry){
@@ -430,12 +477,13 @@ $('score-form').addEventListener('submit', async e => {
         await new Promise(resolve=>setTimeout(resolve,500*attempt));
       }
     }
-    savedScores.set(game.date,{date:record.date,score:record.score,pct:record.percentile,tiles:record.tiles});
+    rememberGame(record);
+    refreshSavedScores();
     $('score-input').value='';
     if(warning){setAddStatus('');return archiveWarning(warning)}
     const message=previous===JSON.stringify(record)?'Already saved on GitHub. Nothing changed.':!record.rounds.length?'Scorecard saved.':complete(record)?
       'Scorecard and ten rounds saved.':'Scorecard and ten rounds saved. Some comparisons are unavailable. Retry today.';
-    setAddStatus(message+' '+(record.rounds.length?coverage(record.rounds):'')+' The dashboard updates after GitHub rebuilds the indexes.','good');
+    setAddStatus(message+' '+(record.rounds.length?coverage(record.rounds):'')+' Archive and Study update after GitHub rebuilds the indexes.','good');
   }catch{
     setAddStatus('Could not confirm the game on GitHub. Check the connection and retry.','bad');
   }finally{

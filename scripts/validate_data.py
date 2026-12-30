@@ -113,8 +113,15 @@ def validate(game):
     require(isinstance(game, dict))
     require(set(game) == {"version", "date", "score", "percentile", "tiles", "scorecard", "vsAverage", "rounds"})
     require(type(game["version"]) is int and game["version"] == 1)
-    card = parse_card(game["scorecard"])
-    require(type(game["score"]) is int and type(game["percentile"]) is int)
+    require(type(game["score"]) is int)
+    if game["scorecard"] is None:
+        require(game["percentile"] is None and len(game["rounds"]) == 10)
+        require(datetime.date.fromisoformat(game["date"]).isoformat() == game["date"])
+        require(re.fullmatch("[BGYR]{10}", game["tiles"]))
+        card = dict(date=game["date"], tiles=game["tiles"], score=game["score"], pct=None)
+    else:
+        card = parse_card(game["scorecard"])
+        require(type(game["percentile"]) is int)
     require(card == dict(date=game["date"], tiles=game["tiles"], score=game["score"], pct=game["percentile"]))
     rows = game["rounds"]
     if rows == []:
@@ -154,7 +161,6 @@ def load_games(root=ROOT):
             games[day] = game
         except (ValueError, TypeError, KeyError, AttributeError, IndexError):
             raise ValueError(f"Invalid or duplicate game file {path.name}") from None
-    require(games)
     return games
 
 

@@ -4,14 +4,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Collection · Anthropeum</title>
 <link rel="stylesheet" href="assets/css/theme.css">
+<script src="assets/js/shared/updates.js"></script>
+<script src="assets/js/shared/preferences.js"></script>
 <link rel="stylesheet" href="assets/css/gallery.css">
 <main>
-<header><div><h1>Artifact gallery</h1><p id="note" role="status">Checking for released games…</p></div>
+<header class="gallery-heading"><div><h1>Artifact gallery</h1><p id="note" role="status">Checking for released games…</p></div>
 <div class="switch"><div class="switch" role="tablist" aria-label="Collection view"><button role="tab" id="tab-gallery" aria-controls="items" data-view="gallery">Gallery</button><button role="tab" id="tab-catalog" aria-controls="items" data-view="catalog">Catalog</button><button role="tab" id="tab-timeline" aria-controls="items" data-view="timeline">Timeline</button></div><a class="back" href="archive.html">← Back to Archive</a></div></header>
 <div class="tools"><button id="reveal" hidden>Show today’s collection</button><select aria-label="Game date" id="day"></select><input type="search" id="search" placeholder="Search by name, place or date" aria-label="Search artifacts"><button hidden id="export-links">Download released links</button><small id="count" aria-live="polite"></small></div>
 <div id="items" role="tabpanel" tabindex="0"></div>
 </main>
 <script src="assets/js/shared/formatting.js"></script>
+<script src="tracker.js"></script>
 <script src="assets/js/shared/data.js"></script>
 <script src="assets/js/archive/museums.js"></script>
 <script src="assets/js/archive/gallery.js"></script>

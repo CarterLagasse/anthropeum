@@ -13,7 +13,7 @@ function showTip(html, x, y) {
   tip.style.top = top + 'px';
 }
 const hideTip = () => { tip.style.display = 'none'; };
-const gameTip = g => '<strong>' + esc(longLabel(g.date)) + '</strong><br>' + tileRow(g.tiles) + '<br>' + fmt(g.score) + ' · top ' + g.pct + '%' +
+const gameTip = g => '<strong>' + esc(longLabel(g.date)) + '</strong><br>' + tileRow(g.tiles) + '<br>' + fmt(g.score) + ' · ' + finishLabel(g.pct) +
   (g.avgScore !== null ? '<br>7-game average: ' + fmt(g.avgScore) : '');
 
 function attachHover(el, marks, onChange) {
@@ -56,6 +56,7 @@ function attachHover(el, marks, onChange) {
 }
 
 function niceTicks(lo, hi, count) {
+  if(lo===hi){lo-=500;hi+=500;}
   const raw = (hi - lo) / Math.max(count - 1, 1), mag = 10 ** Math.floor(Math.log10(raw || 1));
   const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => s >= raw) || mag * 10;
   const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
@@ -69,7 +70,9 @@ const shortDate = t => { const d = new Date(t); return MONTHS[d.getUTCMonth()] +
 function timeChart(el, opts) {
   const W = Math.max(el.clientWidth, 300), H = opts.height, L = opts.left, R = 54, T = 14, B = 26;
   const X = g => L + (g.index - view[0].index) / Math.max(1, view.length - 1) * (W - L - R);
-  const [yLo, yHi, ticks] = opts.domain(view);
+  const plotted=view.filter(g=>Number.isFinite(g[opts.key]));
+  if(!plotted.length){el.textContent='Paste a matching scorecard to see your finish.';return;}
+  const [yLo, yHi, ticks] = opts.domain(plotted);
   const Y = v => opts.flip ? T + (v - yLo) / (yHi - yLo) * (H - T - B) : H - B - (v - yLo) / (yHi - yLo) * (H - T - B);
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
   ticks.forEach(v => {
@@ -82,7 +85,7 @@ function timeChart(el, opts) {
   view.forEach((g, i) => {
     if (i % interval === 0) s += '<text x="' + X(g) + '" y="' + (H - 7) + '" text-anchor="middle">' + displayDate(g.date) + '</text>';
   });
-  view.forEach(g => { s += '<circle cx="' + X(g) + '" cy="' + Y(g[opts.key]) + '" r="3" fill="var(--muted)" fill-opacity=".6"/>'; });
+  plotted.forEach(g => { s += '<circle cx="' + X(g) + '" cy="' + Y(g[opts.key]) + '" r="3" fill="var(--muted)" fill-opacity=".6"/>'; });
   const line = view.filter(g => g[opts.avg] !== null);
   if (line.length > 1) s += '<path d="M' + line.map(g => X(g).toFixed(1) + ',' + Y(g[opts.avg]).toFixed(1)).join('L') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
   if (line.length) {
@@ -90,14 +93,14 @@ function timeChart(el, opts) {
     s += '<circle cx="' + X(e) + '" cy="' + Y(e[opts.avg]) + '" r="4" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>';
     s += '<text class="strong" x="' + (X(e) + 8) + '" y="' + (Y(e[opts.avg]) + 4) + '">' + opts.short(e[opts.avg]) + '</text>';
   }
-  const best = opts.best(view);
+  const best = opts.best(plotted);
   const bx = X(best), by = Y(best[opts.key]);
   s += '<circle cx="' + bx + '" cy="' + by + '" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>';
   const anchor = bx > W - R - 70 ? 'end' : bx < L + 70 ? 'start' : 'middle';
   s += '<text class="strong" x="' + bx + '" y="' + Math.max(by - 10, 11) + '" text-anchor="' + anchor + '">' + opts.bestLabel(best) + '</text>';
   s += '<g class="hover" visibility="hidden"><line y1="' + T + '" y2="' + (H - B) + '" stroke="var(--axis)"/><circle r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/></g></svg>';
   el.innerHTML = s;
-  attachHover(el, view.map(g => ({ x: X(g), y: Y(g[opts.key]), game: g })), (m, mk) => {
+  attachHover(el, plotted.map(g => ({ x: X(g), y: Y(g[opts.key]), game: g })), (m, mk) => {
     mk.setAttribute('visibility', 'visible');
     const l = mk.querySelector('line'), c = mk.querySelector('circle');
     l.setAttribute('x1', m.x); l.setAttribute('x2', m.x);

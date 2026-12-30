@@ -1,5 +1,15 @@
 'use strict';
 let GAMES, longestStreak, fit, monthKeys, RANGES, range, view, logSort, multipleYears;
+function streakForDates(dates){
+  let run=0,best=0,previous;
+  for(const date of [...new Set(dates)].sort()){
+    const time=toTime(date);
+    run=time-previous===DAY?run+1:1;
+    previous=time;
+    best=Math.max(best,run);
+  }
+  return best;
+}
 function prepareScores(games){
   GAMES=games;
   multipleYears=GAMES[0].date.slice(0,4)!==GAMES.at(-1).date.slice(0,4);
@@ -11,25 +21,21 @@ function prepareScores(games){
     g.count = c => [...g.tiles].filter(x => x === c).length;
     const win = GAMES.slice(Math.max(0, i - 6), i + 1);
     g.avgScore = win.length === 7 ? mean(win.map(x => x.score)) : null;
-    g.avgPct = win.length === 7 ? mean(win.map(x => x.pct)) : null;
+    g.avgPct = win.length === 7 && win.every(x=>Number.isFinite(x.pct)) ? mean(win.map(x => x.pct)) : null;
   });
-  longestStreak = (() => {
-    let run = 0, best = 0;
-    GAMES.forEach((g, i) => {
-      run = i && g.time - GAMES[i - 1].time === DAY ? run + 1 : 1;
-      best = Math.max(best, run);
-    });
-    return best;
-  })();
+  longestStreak=streakForDates(GAMES.map(g=>g.date));
 
   fit = (() => {
-    const xs = GAMES.map(g => g.score), ys = GAMES.map(g => g.pct), mx = mean(xs), my = mean(ys);
+    const ranked=GAMES.filter(g=>Number.isFinite(g.pct));
+    if(ranked.length<2)return null;
+    const xs = ranked.map(g => g.score), ys = ranked.map(g => g.pct), mx = mean(xs), my = mean(ys);
     let num = 0, den = 0;
     xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
-    const m = den ? num / den : 0, b = my - m * mx;
+    if(!den)return null;
+    const m = num / den, b = my - m * mx;
     return { at: x => m * x + b };
   })();
-  GAMES.forEach(g => { g.vsTypical = fit.at(g.score) - g.pct; });
+  GAMES.forEach(g => { g.vsTypical = fit && Number.isFinite(g.pct) ? fit.at(g.score) - g.pct : null; });
 
   // ---- filter state
   monthKeys = [...new Set(GAMES.map(g => g.date.slice(0, 7)))];

@@ -14,6 +14,8 @@ order, without a frontend build step.
 
 ## Publishing
 
+See [fork maintenance](forks.md) for initialization, selective updates, backups and Pages deployment. The repository-specific tracker.js stays outside the application update paths.
+
 The dashboard creates one daily record through the GitHub Contents API. It reads
 the current revision before an update and only fills missing information on a
 matching day. The hosted site reads main directly, with the Pages copy as fallback.

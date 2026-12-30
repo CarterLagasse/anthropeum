@@ -7,7 +7,7 @@ import re
 import webbrowser
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = re.compile(r"/(?:(?:index|archive|collection)\.html|assets/(?:[\w-]+/)+[\w-]+\.(?:js|css)|data/(?:generated|reference|games/\d{4})/[\w-]+\.json)")
+PUBLIC = re.compile(r"/(?:assets/setup/index\.html|tracker\.js|(?:index|archive|collection)\.html|assets/(?:[\w-]+/)+[\w-]+\.(?:js|css)|data/(?:generated|reference|games/\d{4})/[\w-]+\.json)")
 
 
 class Preview(SimpleHTTPRequestHandler):

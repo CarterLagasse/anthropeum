@@ -1,0 +1,46 @@
+name: Update Tracker
+run-name: ${{ github.event.client_payload.request || 'Update Tracker' }}
+on:
+  repository_dispatch:
+    types: [update-tracker]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 11 * * 1'
+permissions:
+  contents: write
+concurrency: tracker-maintenance
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main' && github.event.repository.fork
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read weekly update preference
+        id: policy
+        env:
+          TRACKER_AUTO_UPDATE: ${{ vars.TRACKER_AUTO_UPDATE }}
+        run: |
+          enabled=$(python -B scripts/tracker.py automatic)
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+      - name: Copy application files from one upstream revision
+        id: copy
+        if: github.event_name != 'schedule' || steps.policy.outputs.enabled == 'true'
+        run: |
+          upstream=$(python -B scripts/tracker.py upstream)
+          git clone --depth 1 --branch main --filter=blob:none --sparse "https://github.com/$upstream.git" "$RUNNER_TEMP/upstream"
+          git -C "$RUNNER_TEMP/upstream" sparse-checkout set assets extension scripts tests docs data/reference
+          export REVISION=$(git -C "$RUNNER_TEMP/upstream" rev-parse HEAD)
+          python -B scripts/tracker.py update
+          git add -- assets extension scripts tests docs data/reference index.html archive.html collection.html README.md
+          git diff --cached --quiet && exit 0
+          echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
+      - name: Apply application update
+        if: steps.copy.outputs.revision != ''
+        env:
+          REVISION: ${{ steps.copy.outputs.revision }}
+        run: |
+          MESSAGE="Update tracker from $REVISION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "$MESSAGE"
+          git push origin HEAD:main
