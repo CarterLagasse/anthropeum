@@ -6,7 +6,21 @@ let busy=false;
 const pendingKey=()=> 'tracker-setup:'+repo.toLowerCase();
 const waitLimit=5*60*1000;
 function openDashboard(){
-  try{sessionStorage.removeItem(pendingKey());}catch{}
+  // Stop if the dashboard just sent this tab back with stale settings.
+  let repeated=false;
+  try{
+    const key='tracker-opened:'+repo.toLowerCase();
+    repeated=Date.now()-Number(sessionStorage.getItem(key))<60000;
+    sessionStorage.removeItem(pendingKey());
+    sessionStorage.setItem(key,String(Date.now()));
+  }catch{}
+  if(repeated){
+    disable(true);
+    statusMessage('Setup is complete. If Scores still redirects here, press Ctrl+Shift+R to refresh.');
+    el('dashboard-link').href=page;
+    el('dashboard-link').hidden=false;
+    return;
+  }
   location.replace(page);
 }
 function showProgress(text){
@@ -78,7 +92,8 @@ if(repo==='OWNER/REPOSITORY')void setupBranch();
 else connectSetup();
 
 async function readConfig(){
-  const response=await fetch(page+'tracker.js?setup='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  // Refresh the exact cache entry used by the dashboard's script tag.
+  const response=await fetch(page+'tracker.js',{cache:'reload',signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw Error();
   return JSON.parse((await response.text()).trim().replace(/^globalThis\.TRACKER = /,'').replace(/;$/,''));
 }
