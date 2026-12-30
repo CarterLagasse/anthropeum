@@ -193,6 +193,49 @@ async function checkIndexWorkflow(){
   }catch{ /* A status check must never block scores. */ }
 }
 
+// Bulk saves commit each day before Actions has a chance to rebuild scores.
+// Compare the index with main so a reload during that gap keeps saved games.
+async function loadScores(){
+  const scores=await read('generated/scores.json');
+  if(!canSave || (scores.length && !githubToken))return scores;
+  const path='/git/trees/main?recursive=1';
+  let dates;
+  try{
+    const options={cache:'no-store',signal:AbortSignal.timeout(8000)};
+    const response=await (githubToken?github(path,options):fetch(REPO_API+path,options));
+    if(!response.ok)throw Error();
+    const {tree,truncated}=await response.json();
+    if(truncated)throw Error();
+    dates=new Set();
+    for(const file of tree){
+      const match=/^data\/games\/(\d{4})\/(\1-\d\d-\d\d)\.json$/.exec(file.path);
+      if(file.type==='blob' && match)dates.add(match[2]);
+    }
+  }catch{
+    // An unavailable API must not hide a working published dashboard.
+    if(scores.length)return scores;
+    return read('generated/scores.json?refresh='+Date.now());
+  }
+  const indexed=new Map(scores.filter(s=>dates.has(s.date)).map(s=>[s.date,s]));
+  const missing=[...dates].filter(date=>!indexed.has(date));
+  if(!missing.length)return [...indexed.values()];
+  $('lede').textContent='Loading saved games…';
+  const queue=missing.values();
+  async function worker(){
+    for(const date of queue){
+      try{
+        const game=await read(gamePath(date));
+        if(game.date!==date || game.version!==1 || !Number.isInteger(game.score) ||
+           !/^[BGYR]{10}$/.test(game.tiles))continue;
+        indexed.set(date,{date,score:game.score,tiles:game.tiles,pct:game.percentile});
+      }catch{ /* Other saved days can still be displayed. */ }
+    }
+  }
+  await Promise.all(Array.from({length:5},worker));
+  if(!indexed.size)throw Error('Saved games are still publishing');
+  return [...indexed.values()];
+}
+
 async function startDashboard(){
   const root=$('dashboard');
   const setupPreview=local&&location.search==='?setup';
@@ -219,8 +262,8 @@ async function startDashboard(){
   $('install-guide').href=repo+'/blob/main/extension/README.md';
   if(canSave)$('museum-status').dataset.repository=trackerRepo;
   if(canSave && trackerRepo!==TRACKER.upstream)void checkIndexWorkflow();
-  const games=setupPreview?[]:await read('generated/scores.json');
-  if(!games.length){
+  const games=setupPreview?[]:await loadScores();
+  if(!games.length&&!savedScores.size){
     root.classList.toggle('empty',true);
     $('welcome').hidden=false;
     $('lede').textContent=canSave?trackerRepo:'Local preview · No games saved yet';

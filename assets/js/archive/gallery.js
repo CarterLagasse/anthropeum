@@ -192,7 +192,8 @@ function options(dates,selected){
 async function init(knownDates){
   render();
   try{
-    const index=knownDates ?? (demo?[]:await read('generated/gallery.json'));
+    // Older forks indexed compact games only in dates.json.
+    const index=knownDates ?? (demo?[]:await read('generated/dates.json'));
     if(!demo&&!showToday&&index.includes(today)){
       const reveal=$('reveal');
       reveal.hidden=false;

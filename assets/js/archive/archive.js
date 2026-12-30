@@ -60,8 +60,9 @@ async function init(){
     };
     const links=uniq(rows.map(r=>r.link).filter(link=>link&&!meta.has(link)));
     $('note').textContent='Loading museum details for '+links.length+' records…';
-    if(links.length>30)update();
-    await pool(links,async link=>{meta.set(link,await museum(link));$('note').textContent='Museum details · '+meta.size+' / '+links.length});
+    if(links.length)update();
+    let loaded=0;
+    await pool(links,async link=>{meta.set(link,await museum(link));$('note').textContent='Museum details · '+(++loaded)+' / '+links.length});
     update();
     const missing=data.filter(r=>r.link&&r.name==='Museum record').length;
     const unlinked=rows.filter(r=>!r.link).length;

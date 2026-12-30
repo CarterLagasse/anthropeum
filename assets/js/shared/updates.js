@@ -73,7 +73,7 @@ function addUpdateControls(panel){
       if(typeof settings.automatic!=='boolean')throw Error();
       toggle.checked=settings.automatic;
       ready=true;
-      report(token()?'Weekly on Mondays. Checks apply updates immediately.':'Save your token on Scores to manage updates.');
+      report(token()?'':'Save your token on Scores to manage updates.');
     }catch{report('Could not read the schedule. Reopen this menu to retry.')}
     finally{busy=false;controls()}
   }

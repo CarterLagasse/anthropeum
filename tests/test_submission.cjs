@@ -20,9 +20,10 @@ const original='Anthropeum.com · Jan 1 2001\n'+'🟩'.repeat(10)+'\n70,000 · t
 const file=text=>({ok:true,json:async()=>({sha:'original',content:Buffer.from(text).toString('base64')})});
 const context=vm.createContext({
   TRACKER:{repository:'sample/scores',upstream:'other/tracker'},location:{hostname:"sample.github.io",pathname:'/scores/',protocol:'https:'},Date:LocalDate,atob,TextDecoder,document,window,innerWidth:1100,addEventListener(){},TextEncoder,btoa,
-  MessageChannel,setTimeout,clearTimeout,localStorage:{getItem:()=> 'test-only'},
+  AbortSignal,MessageChannel,setTimeout,clearTimeout,localStorage:{getItem:()=> 'test-only'},
   chrome:{runtime:{sendMessage:async msg=>{messages.push(msg);return msg.date==='scan'?{dates:['2000-12-31'],compact:['2000-12-31']}:result}}},
   fetch:async(url,opts)=>{
+    if(url.endsWith('/reference/met-ids.json'))return {ok:true,json:async()=>'fe03'};
     assert.ok(url.startsWith('https://api.github.com/repos/sample/scores/'));
     assert.match(url,/contents\/data\/games\/\d{4}\/\d{4}-\d\d-\d\d\.json/);
     const path=url.split('?')[0];
@@ -175,6 +176,9 @@ const current=()=>[...files.values()][0];
   assert.equal(await run("recoverDay('2000-12-31')"),1);
   assert.equal(files.get(priorPath).rounds[0].url,null);
   assert.equal(files.get(priorPath).rounds[0].artifactId,'0');
+  assert.equal(files.get(priorPath).rounds[1].url,links[0]);
+  assert.equal(files.get(priorPath).rounds[9].museumId,9);
+  assert.ok(!('artifactId' in files.get(priorPath).rounds[9]));
   assert.equal(await run("recoverDay('2000-12-31')"),0);
   assert.equal(run("encodeGame('x'.repeat(210000)).length"),280000);
   const nextPath=priorPath.replace('12-31','12-30');
@@ -210,5 +214,21 @@ const current=()=>[...files.values()][0];
   })))`);
   assert.deepEqual([...run('GAMES.slice(5).map(g=>g.avgPct)')],[null,25,30,35,40,45,50,null,70]);
   assert.equal(run('GAMES[6].pct'),null);
+  const dates=['2000-12-29','2000-12-30'];
+  let index=[];
+  context.fetch=async url=>{
+    if(url.endsWith('generated/scores.json'))return {ok:true,json:async()=>index};
+    if(url.endsWith('/git/trees/main?recursive=1'))return {ok:true,json:async()=>({
+      tree:dates.map(d=>({type:'blob',path:'data/games/2000/'+d+'.json'}))
+    })};
+    const date=dates.find(d=>url.endsWith(d+'.json'));
+    assert.ok(date);
+    return {ok:true,json:async()=>({version:1,date,tiles:'GGGGGGGGGG',score:70000,percentile:null})};
+  };
+  assert.deepEqual(Array.from(await run('loadScores()'),g=>g.date).sort(),dates);
+  index=[{date:dates[0],score:71000,pct:20,tiles:'GGGGGGGGGG'}];
+  assert.deepEqual(Array.from(await run('loadScores()'),g=>g.score),[71000,70000]);
+  dates.length=0;
+  assert.equal((await run('loadScores()')).length,0);
   console.log('Unified submissions, retries and scorecard checks passed');
 })();

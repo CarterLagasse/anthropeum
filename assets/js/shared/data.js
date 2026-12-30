@@ -30,10 +30,30 @@ function gamePath(day){
   if(!/^\d{4}-\d\d-\d\d$/.test(day))throw Error('Invalid game date');
   return 'games/'+day.slice(0,4)+'/'+day+'.json';
 }
+// Compact history carries numeric object IDs but no museum URLs. Verify
+// membership before linking, and never override a link from the scoreboard.
+let metDirectory;
+async function resolveMuseumIds(rounds){
+  const candidates=rounds.filter(r=>r.url===null && /^[1-9]\d{0,9}$/.test(r.artifactId));
+  if(!candidates.length)return;
+  const bits=await (metDirectory??=read('reference/met-ids.json').catch(()=>null));
+  if(typeof bits!=='string')return;
+  const used=new Set(rounds.filter(r=>r.museum==='met').map(r=>r.museumId));
+  for(const row of candidates){
+    const id=Number(row.artifactId),offset=Math.floor(id/8)*2;
+    if(used.has(id)||!(parseInt(bits.slice(offset,offset+2),16)&(1<<(id%8))))continue;
+    row.museum='met';
+    row.museumId=id;
+    row.url='https://www.metmuseum.org/art/collection/search/'+id;
+    delete row.artifactId;
+    used.add(id);
+  }
+}
 async function readGame(day){
   const game=await read(gamePath(day));
   if(game.date!==day||game.version!==1||game.rounds.length!==10||
      !game.rounds.every((row,i)=>row.round===i+1))throw Error('Invalid game');
+  await resolveMuseumIds(game.rounds);
   return {...game,links:game.rounds.map(row=>row.url)};
 }
 

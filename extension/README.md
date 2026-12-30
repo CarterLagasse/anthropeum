@@ -44,9 +44,10 @@ Leave the completed scoreboard open. On Scores, leave the box empty and click
 3. Click **Save changes** to publish the matching rounds, including
    guesses, to GitHub. Leave Scores open until the update finishes.
 
-Compact records contain scores, guesses and errors. They lack museum links,
-territory shapes and answer pins. Games recovered without links appear in
-Archive only. Full records can also supply territory labels and dates.
+Compact records contain scores, guesses, errors and artifact IDs. The score
+tracker matches numeric IDs against the Met catalog for Archive, Study and
+Gallery. Older imports work without uploading again. Unmatched rounds keep
+their stats. Compact records lack territory shapes and answer pins.
 
 ## Update the extension
 

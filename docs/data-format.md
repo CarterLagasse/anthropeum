@@ -65,8 +65,19 @@ When rounds exist, guesses and errors must match as well. History cannot restore
 
 Each unresolved round retains a string `artifactId` with null `url`, `museum`
 and `museumId`. Other rounds on the same day can have verified museum links.
-The archive uses `dates.json` for all detailed games. The gallery uses
-`gallery.json` for games with at least one museum link.
+Archive and Gallery use `dates.json` for all detailed games, including earlier
+imports with no stored links. The legacy `gallery.json` index lists only games
+with at least one stored link.
+
+The score tracker checks numeric artifact IDs against a snapshot of
+[the Met's object IDs](https://collectionapi.metmuseum.org/public/collection/v1/objects).
+This assumes the game uses Met numbers for numeric IDs. A catalog match
+confirms the object exists but cannot rule out overlapping museum IDs.
+Existing scoreboard links take precedence. The site resolves older imports
+when displaying them. Saving a recovery also writes matched links to the daily
+files. Run `python scripts/build_met_ids.py` to refresh the shared directory
+before a release. In `data/reference/met-ids.json`, each pair of hex digits
+encodes eight consecutive IDs, lowest bit first.
 
 ## Historical import through December 28, 2026
 
@@ -78,8 +89,7 @@ pins or historical borders were inferred for storage.
 All 30 previously linked round IDs agreed with the Met object numbers. The
 import used this correspondence only for IDs in the Met's public catalog.
 Of 1,330 rounds, 1,328 have catalog matches, including the 30 original links.
-One ID on November 27 and one on December 4 remain unlinked. The extension's
-normal compact recovery does not automatically convert IDs to museum links.
+One ID on November 27 and one on December 4 remained unlinked at import.
 
 August 18 had no browser record. August 22 conflicted with the saved score.
 Both remain score-only. Four dates without original scorecards were excluded.

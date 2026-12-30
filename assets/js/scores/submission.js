@@ -294,6 +294,7 @@ async function recoverDay(date,save=true){
     if(!sameRounds(game.rounds,incoming)||statsOnly&&game.rounds.some((r,i)=>!r.url&&r.artifactId!==ids[i]))return 0;
     mergeAnswers(game.rounds,incoming);
   }else game.rounds=incoming;
+  await resolveMuseumIds(game.rounds);
   if(before===JSON.stringify(game))return 0;
   if(!save)return 1;
   if(date>=todayISO())return 0;
